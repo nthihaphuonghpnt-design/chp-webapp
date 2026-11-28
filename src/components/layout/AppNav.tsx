@@ -30,20 +30,25 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    label: "Đơn hàng & khách hàng",
+    label: "Đơn hàng & chứng từ",
     items: [
       { href: "/don-hang", label: "Đơn hàng" },
-      { href: "/khach-hang/hop-dong", label: "Hợp đồng khách hàng", roles: ["Sale", "Kế toán", "Giám đốc"] },
-      { href: "/khach-hang/hoa-don", label: "Hóa đơn xuất", roles: ["Sale", "Chứng từ", "Kế toán", "Giám đốc"] },
+      { href: "/tam-ung-giai-chi", label: "Tạm ứng & Giải chi" },
+      { href: "/tam-ung-giai-chi/quyet-toan", label: "Phiếu quyết toán tạm ứng" },
       { href: "/khach-hang/bang-ke", label: "Bảng kê", roles: ["Kế toán"] },
+      { href: "/khach-hang/hoa-don", label: "Hóa đơn xuất", roles: ["Sale", "Chứng từ", "Kế toán", "Giám đốc"] },
+    ],
+  },
+  {
+    label: "Khách hàng & hợp đồng",
+    items: [
+      { href: "/khach-hang/hop-dong", label: "Hợp đồng khách hàng", roles: ["Sale", "Kế toán", "Giám đốc"] },
       { href: "/danh-muc/bang-gia-khach-hang", label: "Bảng giá khách hàng", roles: ["Sale", "Kế toán", "Giám đốc"] },
     ],
   },
   {
     label: "Tài chính",
     items: [
-      { href: "/tam-ung-giai-chi", label: "Tạm ứng & Giải chi" },
-      { href: "/tam-ung-giai-chi/quyet-toan", label: "Phiếu quyết toán tạm ứng" },
       { href: "/thu-chi/so-quy", label: "Sổ quỹ", roles: ["Kế toán", "Giám đốc"] },
       { href: "/chi-phi/hoa-don-dau-vao", label: "Hóa đơn đầu vào", roles: ["Kế toán", "Giám đốc"] },
       { href: "/bao-cao", label: "Báo cáo", roles: ["Sale", "Kế toán", "Giám đốc"] },
