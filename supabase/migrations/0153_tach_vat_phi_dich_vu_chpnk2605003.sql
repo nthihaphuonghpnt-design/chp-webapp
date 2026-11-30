@@ -1,0 +1,12 @@
+-- (01/12/2026, da nguoi dung xac nhan): CHPNK2605003 -- dong "Mo TK" (loai
+-- "Phi dich vu giao nhan") la noi gan gia ban cho khoan "Phi dich vu" tren
+-- debit note ban ra. Hoa don C26TAA-29 da xuat dung tong 4.698.000d =
+-- 918.000 (Cuoc xe) + 3.780.000 (Phi dich vu, da gom VAT) -- khop dung tu
+-- truoc. LUU Y: vat_percent/tien_thue/tong_tien cua bang nay la VAT tren
+-- GIA VON (so_tien_da_chi, chi phi dau vao), khong phai VAT ban ra -- khong
+-- dung cho gia_ban_sell. Giu nguyen gia_ban_sell = 3.780.000 (da gom VAT
+-- ban ra, dung quy uoc chung voi dong "Cuoc xe" 918.000 trong cung lo nay),
+-- khong dat vat_percent.
+
+-- (khong can update gi them -- gia_ban_sell 3.780.000 da dung tu truoc,
+-- chi la ghi chu lai ly do khong tach VAT rieng duoc do sai y nghia cot)
