@@ -1258,7 +1258,7 @@ function TamUngForm({
     don_hang_id: initial?.don_hang_id ?? giaiChiPrefill?.don_hang_id ?? "",
     tam_ung_goc_id: initial?.tam_ung_goc_id ?? giaiChiPrefill?.tam_ung_goc_id ?? "",
     ghi_chu: initial?.ghi_chu ?? giaiChiPrefill?.ghi_chu ?? "",
-    trang_thai: initial?.trang_thai ?? "Đề nghị",
+    trang_thai: initial?.trang_thai ?? (forcedBuChiVuot ? "Đã duyệt" : "Đề nghị"),
     phuong_thuc: initial?.phuong_thuc ?? "",
   });
 
@@ -1284,13 +1284,15 @@ function TamUngForm({
               ? "Khách hàng tạm ứng"
               : proposing
                 ? "Đề nghị tạm ứng"
-                : giaiChiPrefill
-                  ? "Ghi nhận hoàn ứng"
-                  : forcedLoai === "Tạm ứng"
-                    ? "Ghi tạm ứng cho người khác (Kế toán)"
-                    : forcedLoai === "Giải chi"
-                      ? "Thêm giải chi (Kế toán)"
-                      : "Thêm tạm ứng/giải chi"}
+                : forcedBuChiVuot
+                  ? "Ghi nhận bù chi vượt tạm ứng"
+                  : giaiChiPrefill
+                    ? "Ghi nhận hoàn ứng"
+                    : forcedLoai === "Tạm ứng"
+                      ? "Ghi tạm ứng cho người khác (Kế toán)"
+                      : forcedLoai === "Giải chi"
+                        ? "Thêm giải chi (Kế toán)"
+                        : "Thêm tạm ứng/giải chi"}
         </h2>
         {khachTamUngMode && !initial && (
           <p className="mb-3 rounded-lg bg-purple-50 p-2 text-xs text-purple-800">
@@ -1409,7 +1411,7 @@ function TamUngForm({
           {!proposing && (
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Trạng thái</label>
-              <select value={values.trang_thai} onChange={(e) => set("trang_thai", e.target.value)} className={cls}>
+              <select disabled={forcedBuChiVuot} value={values.trang_thai} onChange={(e) => set("trang_thai", e.target.value)} className={cls}>
                 <option value="Đề nghị">Đề nghị</option>
                 <option value="Đã duyệt">Đã duyệt</option>
                 <option value="Từ chối">Từ chối</option>
