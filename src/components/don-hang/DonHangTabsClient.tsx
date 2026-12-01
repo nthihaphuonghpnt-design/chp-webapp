@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import ChiTietVanChuyenSection from "./ChiTietVanChuyenSection";
 import ChiPhiGopSection from "./ChiPhiGopSection";
 import type { ChiTietVanChuyen, PhatSinhChiPhi, DonThueNgoai, PhuThu } from "@/types/database";
@@ -113,8 +113,9 @@ export default function DonHangTabsClient({
       <div className={active === "thongtin" ? "flex flex-col gap-4" : "hidden"}>{thongTinLo}</div>
       <div className={active === "container" ? "flex flex-col gap-4" : "hidden"}>{containerHangHoa}</div>
       <div className={active === "dieuvan" ? "flex flex-col gap-4" : "hidden"}>
-        {toKhai}
+        <Fragment key="toKhai">{toKhai}</Fragment>
         <ChiTietVanChuyenSection
+          key="chiTietVanChuyen"
           {...chiTietVanChuyenProps}
           onAddChiPhiForLeg={(legId) => {
             setPrefillLegId(legId);
@@ -123,8 +124,9 @@ export default function DonHangTabsClient({
         />
       </div>
       <div className={active === "chiphi" ? "flex flex-col gap-4" : "hidden"}>
-        {tamUngDoiChieu}
+        <Fragment key="tamUngDoiChieu">{tamUngDoiChieu}</Fragment>
         <ChiPhiGopSection
+          key="chiPhiGop"
           {...chiPhiGopProps}
           prefillChiTietVanChuyenId={prefillLegId}
           onPrefillConsumed={() => setPrefillLegId(null)}
@@ -132,8 +134,8 @@ export default function DonHangTabsClient({
       </div>
       <div className={active === "chungtu" ? "flex flex-col gap-4" : "hidden"}>{dinhKem}</div>
       <div className={active === "khac" ? "flex flex-col gap-4" : "hidden"}>
-        {chiPhiGiaoNhan}
-        {loiNhuan}
+        <Fragment key="chiPhiGiaoNhan">{chiPhiGiaoNhan}</Fragment>
+        <Fragment key="loiNhuan">{loiNhuan}</Fragment>
       </div>
     </div>
   );
