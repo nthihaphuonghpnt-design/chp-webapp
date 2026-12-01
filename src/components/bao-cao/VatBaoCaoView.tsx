@@ -245,7 +245,7 @@ export default function VatBaoCaoView({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <div className="mx-auto w-[min(94%,1600px)] px-4 py-6">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-semibold text-slate-900">Báo cáo VAT</h1>
         <div className="flex flex-wrap gap-2">

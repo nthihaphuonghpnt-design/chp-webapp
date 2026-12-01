@@ -40,7 +40,7 @@ export default async function NhomKhachHangPage() {
         canEdit={!!user}
         searchField="ten"
       />
-      <p className="mx-auto -mt-2 max-w-5xl px-4 pb-6 text-xs text-slate-400">
+      <p className="mx-auto -mt-2 w-[min(94%,1600px)] px-4 pb-6 text-xs text-slate-400">
         Nhóm gom các công ty của cùng 1 mối quan hệ (ví dụ Apple Trans gồm Hồng Mộc/Amal/Atlas) — mỗi công ty
         vẫn là 1 Khách hàng riêng, có MST/địa chỉ riêng. Nếu nhóm có khai Công ty mẹ thì hóa đơn dịch vụ xuất cho
         công ty mẹ, hóa đơn chi hộ xuất cho công ty con. Gán nhóm cho từng khách hàng ở{" "}

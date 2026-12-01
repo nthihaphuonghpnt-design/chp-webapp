@@ -160,7 +160,7 @@ export default function CreditView({
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
+    <div className="mx-auto w-[min(94%,1600px)] px-4 py-6">
       <h1 className="mb-1 text-xl font-semibold text-slate-900">Credit khách hàng / nhà cung cấp</h1>
       <p className="mb-4 text-xs text-slate-500">
         Khoản tiền thừa khi thu/trả vượt số còn phải thu/trả trên hóa đơn — tự động phát sinh qua nút &quot;Thu tiền&quot; (Hóa đơn xuất) hoặc khi thanh toán

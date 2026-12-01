@@ -19,7 +19,7 @@ export default async function LichNghiLePage() {
   return (
     <div>
       {canEdit && (
-        <div className="mx-auto max-w-5xl px-4 pt-6">
+        <div className="mx-auto w-[min(94%,1600px)] px-4 pt-6">
           <ThemNgayLeHangLoat />
         </div>
       )}
@@ -32,7 +32,7 @@ export default async function LichNghiLePage() {
         canEdit={canEdit}
         searchField="ten"
       />
-      <p className="mx-auto -mt-2 max-w-5xl px-4 pb-6 text-xs text-slate-400">
+      <p className="mx-auto -mt-2 w-[min(94%,1600px)] px-4 pb-6 text-xs text-slate-400">
         Các ngày trong danh sách này tự động được tính là &quot;Nghỉ lễ&quot; trên Chấm công cho mọi
         nhân viên (không bị tính thiếu chấm công, không trừ lương với nhân viên cố định), không cần
         chấm công riêng cho từng người.

@@ -106,7 +106,7 @@ export default async function NhanVienPage() {
         selectColumns={NHAN_VIEN_COLUMNS}
         warnDuplicateField="ho_ten"
       />
-      <p className="mx-auto -mt-2 max-w-5xl px-4 pb-6 text-xs text-slate-400">
+      <p className="mx-auto -mt-2 w-[min(94%,1600px)] px-4 pb-6 text-xs text-slate-400">
         Lưu ý: thêm nhân viên ở đây chỉ tạo hồ sơ. Để nhân viên đăng nhập được, vào Supabase
         Dashboard → Authentication → Add user, tạo tài khoản với đúng email đã nhập ở đây — hệ
         thống sẽ tự liên kết.

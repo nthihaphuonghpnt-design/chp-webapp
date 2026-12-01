@@ -612,7 +612,7 @@ export default function HoaDonView({
   const tongDaThu = congNoRows.reduce((s, r) => s + (r.so_tien_da_thu ?? 0), 0);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <div className="mx-auto w-[min(94%,1600px)] px-4 py-6">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-semibold text-slate-900">Hóa đơn xuất</h1>
         <div className="flex flex-wrap items-center gap-2">
