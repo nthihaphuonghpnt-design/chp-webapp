@@ -60,6 +60,7 @@ export default function DonHangForm({
 }) {
   const router = useRouter();
   const supabase = createClient();
+  const isKeToanOrGiamDoc = currentPhongBan === "Kế toán" || currentPhongBan === "Giám đốc";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaiContainerList, setLoaiContainerList] = useState(masterData.loaiContainer);
@@ -131,7 +132,7 @@ export default function DonHangForm({
   function validateStep(s: number): string | null {
     if (s === 0) {
       if (!values.khach_hang_id) return "Vui lòng chọn khách hàng.";
-      if (!values.sale_phu_trach_id) return "Vui lòng chọn Sale phụ trách.";
+      if (!values.sale_phu_trach_id && !isKeToanOrGiamDoc) return "Vui lòng chọn Sale phụ trách.";
     }
     if (s === 2) {
       if (!values.ngay_len_don) return "Vui lòng chọn ngày lên đơn.";
@@ -273,9 +274,13 @@ export default function DonHangForm({
               </select>
             </Field>
           )}
-          <Field label="Sale phụ trách" required hint="Người nhận hoa hồng của đơn này">
+          <Field
+            label="Sale phụ trách"
+            required={!isKeToanOrGiamDoc}
+            hint={isKeToanOrGiamDoc ? "Người nhận hoa hồng của đơn này — có thể bỏ trống nếu là hàng công ty, không tính hoa hồng" : "Người nhận hoa hồng của đơn này"}
+          >
             <select
-              required
+              required={!isKeToanOrGiamDoc}
               value={values.sale_phu_trach_id}
               onChange={(e) => set("sale_phu_trach_id", e.target.value)}
               className={inputClass}
