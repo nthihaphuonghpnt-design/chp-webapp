@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { canManageDonHang } from "@/lib/permissions";
-import { UngTienNhanhButton } from "@/components/tam-ung-giai-chi/TamUngGiaiChiView";
+import { UngTienNhanhButton, BuChiVuotNhanhButton } from "@/components/tam-ung-giai-chi/TamUngGiaiChiView";
 import DaThuDuNhanhButton from "@/components/don-hang/DaThuDuNhanhButton";
 import StatusBadge from "@/components/don-hang/StatusBadge";
 import ConfirmButtons from "@/components/don-hang/ConfirmButtons";
@@ -66,7 +66,10 @@ export default async function DonHangDetailPage({ params }: { params: Promise<{ 
       .eq("dang_lam_viec", true)
       .order("ho_ten"),
     supabase.from("cong_viec_hoan_thanh").select("id, nhan_vien_id, trang_thai").eq("don_hang_id", id),
-    supabase.from("tam_ung_giai_chi").select("nhan_vien_id, so_tien").eq("don_hang_id", id).eq("loai", "Tạm ứng").eq("trang_thai", "Đã duyệt"),
+    // Tinh vao "Da tam ung" ca dong Tam ung LAN dong Giai chi co bu_chi_vuot
+    // (cong ty tra them cho NV vi hien truong chi vuot — xem migration
+    // 0165), vi ca 2 cung chieu tien (ra quy, tang phan NV duoc giu).
+    supabase.from("tam_ung_giai_chi").select("nhan_vien_id, so_tien, loai, bu_chi_vuot").eq("don_hang_id", id).eq("trang_thai", "Đã duyệt").or("loai.eq.Tạm ứng,bu_chi_vuot.eq.true"),
   ]);
 
   if (!order) notFound();
@@ -531,7 +534,18 @@ export default async function DonHangDetailPage({ params }: { params: Promise<{ 
                         <td className="py-1.5 pr-3 font-medium text-slate-900">{r.ten}</td>
                         <td className="py-1.5 pr-3">{r.tamUng.toLocaleString("en-US")}</td>
                         <td className="py-1.5 pr-3">{r.daChi.toLocaleString("en-US")}</td>
-                        <td className={`py-1.5 pr-3 font-medium ${r.conLai < 0 ? "text-red-600" : "text-slate-900"}`}>{r.conLai.toLocaleString("en-US")}</td>
+                        <td className={`py-1.5 pr-3 font-medium ${r.conLai < 0 ? "text-red-600" : "text-slate-900"}`}>
+                          <div className="flex items-center gap-2">
+                            <span>{r.conLai.toLocaleString("en-US")}</span>
+                            {r.conLai < 0 && ["Kế toán", "Giám đốc"].includes(user?.phong_ban ?? "") && (
+                              <BuChiVuotNhanhButton
+                                donHang={{ id: order.id, so_don_hang: order.so_don_hang }}
+                                nhanVien={{ id: r.nvId, ho_ten: r.ten }}
+                                soTienConThieu={r.conLai}
+                              />
+                            )}
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

@@ -65,6 +65,11 @@ interface Row {
   nguoi_de_nghi_id: string | null;
   don_hang_id: string | null;
   tam_ung_goc_id: string | null;
+  /** Chi dung khi loai=Giai chi va doi_tuong=Nhan vien/Tai xe: true = cong
+   * ty tra THEM cho nguoi do vi hien truong chi vuot tam ung (tien ra quy),
+   * khac voi nghia mac dinh (false) la nguoi do hoan lai tam ung du (tien
+   * vao quy). Xem migration 0165. */
+  bu_chi_vuot: boolean;
   updated_at: string;
   nhan_vien: { ho_ten: string } | { ho_ten: string }[] | null;
   nguoi_de_nghi: { ho_ten: string } | { ho_ten: string }[] | null;
@@ -112,6 +117,7 @@ function taoPayload(values: Record<string, string>): Record<string, unknown> {
     don_hang_id: values.don_hang_id || null,
     tam_ung_goc_id: values.tam_ung_goc_id || null,
     phuong_thuc: values.phuong_thuc || null,
+    bu_chi_vuot: values.bu_chi_vuot === "true",
   };
 }
 
@@ -162,6 +168,80 @@ export function UngTienNhanhButton({
           proposing
           khachTamUngMode={false}
           giaiChiPrefill={{ nhan_vien_id: nhanVien.id, don_hang_id: donHang.id, tam_ung_goc_id: "", so_tien: "", ghi_chu: "" }}
+          nhanVienList={[nhanVien]}
+          donHangList={[donHang]}
+          khachHangList={[]}
+          currentUserId={nhanVien.id}
+          onCancel={() => setMo(false)}
+          onSave={luu}
+        />
+      )}
+    </>
+  );
+}
+
+/** Nut "Bu chi vuot tam ung" o trang chi tiet don: khi 1 nguoi hien truong
+ * chi vuot so da tam ung cho lo nay (con lai am), ghi nhan ngay 1 dong Giai
+ * chi (bu_chi_vuot=true, nguoc chieu voi Giai chi mac dinh) coi nhu cong ty
+ * tra them tien cho nguoi do — khong cho "Con lai" am treo ma khong co ghi
+ * so. Da duyet thang (khong qua "De nghi") vi day la Ke toan/Giam doc ghi
+ * nhan lai 1 khoan da thuc chi, khong phai de nghi cho tuong lai. */
+export function BuChiVuotNhanhButton({
+  donHang,
+  nhanVien,
+  soTienConThieu,
+}: {
+  donHang: DonHangOpt;
+  nhanVien: NhanVien;
+  soTienConThieu: number;
+}) {
+  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const [mo, setMo] = useState(false);
+  const [daGui, setDaGui] = useState(false);
+  const dangLuu = useRef(false);
+
+  async function luu(values: Record<string, string>) {
+    if (dangLuu.current) return;
+    dangLuu.current = true;
+    const { error } = await supabase.from("tam_ung_giai_chi").insert({ ...taoPayload(values), trang_thai: "Đã duyệt" });
+    dangLuu.current = false;
+    if (error) {
+      window.alert(error.message);
+      return;
+    }
+    setMo(false);
+    setDaGui(true);
+    router.refresh();
+  }
+
+  return (
+    <>
+      {daGui && <span className="text-xs text-green-700">Đã ghi nhận bù chi.</span>}
+      <button
+        type="button"
+        onClick={() => {
+          setDaGui(false);
+          setMo(true);
+        }}
+        className="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600"
+      >
+        + Bù chi vượt tạm ứng
+      </button>
+      {mo && (
+        <TamUngForm
+          initial={null}
+          proposing={false}
+          khachTamUngMode={false}
+          giaiChiPrefill={{
+            nhan_vien_id: nhanVien.id,
+            don_hang_id: donHang.id,
+            tam_ung_goc_id: "",
+            so_tien: Math.round(Math.abs(soTienConThieu)).toString(),
+            ghi_chu: `Bù chi vượt tạm ứng lô ${donHang.so_don_hang} cho ${nhanVien.ho_ten}`,
+          }}
+          forcedLoai="Giải chi"
+          forcedBuChiVuot
           nhanVienList={[nhanVien]}
           donHangList={[donHang]}
           khachHangList={[]}
@@ -348,7 +428,7 @@ export default function TamUngGiaiChiView({
       const ten = one(r.don_hang)?.so_don_hang ?? donHangList.find((d) => d.id === r.don_hang_id)?.so_don_hang ?? "—";
       if (!map.has(r.don_hang_id)) map.set(r.don_hang_id, { ten, tamUng: 0, giaiChi: 0 });
       const s = map.get(r.don_hang_id)!;
-      if (r.loai === "Tạm ứng") s.tamUng += r.so_tien;
+      if (r.loai === "Tạm ứng" || r.bu_chi_vuot) s.tamUng += r.so_tien;
       else s.giaiChi += r.so_tien;
     }
     return Array.from(map.values());
@@ -371,13 +451,16 @@ export default function TamUngGiaiChiView({
       if (!map.has(key)) map.set(key, { ten: doiTuongTen(r), nhanVienId: r.doi_tuong === "Nhân viên" ? r.nhan_vien_id : null, dauKy: 0, tamUng: 0, giaiChi: 0 });
       const s = map.get(key)!;
       const chot = chotApDungChoNhanVien(s.nhanVienId, tuNgay);
-      const amount = r.loai === "Tạm ứng" ? r.so_tien : -r.so_tien;
+      // bu_chi_vuot (cong ty tra them cho NV vi hien truong chi vuot tam
+      // ung) di CUNG CHIEU voi Tam ung (tien ra, tang so du NV duoc giu),
+      // khac voi Giai chi mac dinh (NV hoan tam ung du, tien vao).
+      const amount = r.loai === "Tạm ứng" || r.bu_chi_vuot ? r.so_tien : -r.so_tien;
       if (r.ngay_thuc_hien < tuNgay) {
         // Da co moc chot cho nguoi nay: chi cong don TU ngay chot tro di, bo
         // qua giao dich truoc do (da gop vao so_du cua moc chot).
         if (!chot || r.ngay_thuc_hien >= chot.ngay_ap_dung) s.dauKy += amount;
       } else if (r.ngay_thuc_hien <= denNgay) {
-        if (r.loai === "Tạm ứng") s.tamUng += r.so_tien;
+        if (r.loai === "Tạm ứng" || r.bu_chi_vuot) s.tamUng += r.so_tien;
         else s.giaiChi += r.so_tien;
       }
     }
@@ -1134,6 +1217,7 @@ function TamUngForm({
   khachTamUngMode,
   giaiChiPrefill,
   forcedLoai,
+  forcedBuChiVuot,
   nhanVienList,
   donHangList,
   khachHangList,
@@ -1149,6 +1233,9 @@ function TamUngForm({
    * (Kế toán)" — khoa cung "Loai" theo dung nut da bam, khong cho doi qua
    * lai giua 2 nghiep vu trong cung 1 lan mo form nua. */
   forcedLoai?: "Tạm ứng" | "Giải chi" | null;
+  /** True = khoa san "Bu chi vuot tam ung" (cong ty tra them cho NV), dung
+   * cho BuChiVuotNhanhButton — nguoi dung khong can tu bam chon. */
+  forcedBuChiVuot?: boolean;
   nhanVienList: NhanVien[];
   donHangList: DonHangOpt[];
   khachHangList: KhachHangOpt[];
@@ -1158,6 +1245,7 @@ function TamUngForm({
 }) {
   const [values, setValues] = useState({
     loai: initial?.loai ?? forcedLoai ?? (proposing ? "Tạm ứng" : giaiChiPrefill ? "Giải chi" : "Tạm ứng"),
+    bu_chi_vuot: (initial?.bu_chi_vuot || forcedBuChiVuot) ? "true" : "false",
     ngay_thuc_hien: initial?.ngay_thuc_hien ?? new Date().toISOString().slice(0, 10),
     doi_tuong: initial?.doi_tuong ?? (khachTamUngMode ? "Khách hàng" : "Nhân viên"),
     nhan_vien_id: initial?.nhan_vien_id ?? giaiChiPrefill?.nhan_vien_id ?? (proposing ? currentUserId ?? "" : ""),
@@ -1230,6 +1318,21 @@ function TamUngForm({
               <option value="Khách hàng">Khách hàng</option>
             </select>
           </div>
+          {values.loai === "Giải chi" && (values.doi_tuong === "Nhân viên" || values.doi_tuong === "Tài xế") && (
+            <div className="flex items-center gap-2 sm:col-span-2">
+              <input
+                id="bu_chi_vuot"
+                type="checkbox"
+                disabled={!!forcedBuChiVuot}
+                checked={values.bu_chi_vuot === "true"}
+                onChange={(e) => set("bu_chi_vuot", e.target.checked ? "true" : "false")}
+                className="h-4 w-4 rounded border-slate-300"
+              />
+              <label htmlFor="bu_chi_vuot" className="text-sm text-slate-700">
+                Bù chi vượt tạm ứng (công ty <span className="font-medium text-red-600">trả thêm</span> cho người này, thay vì họ hoàn lại tạm ứng dư)
+              </label>
+            </div>
+          )}
           {values.doi_tuong === "Nhân viên" ? (
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Nhân viên</label>
