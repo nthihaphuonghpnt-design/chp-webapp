@@ -97,7 +97,7 @@ export default function AppNav({ user }: { user: CurrentUser }) {
       {/* Top bar (mobile) */}
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:hidden">
         <div className="flex items-center gap-2">
-          <Image src="/logo-chp.jpg" alt="Châu Hoàng Phát" width={28} height={28} className="rounded" />
+          <Image src="/logo-chp.jpg" alt="Châu Hoàng Phát" width={28} height={28} className="h-7 w-7 rounded" />
           <span className="font-semibold text-slate-900">CHP</span>
         </div>
         <button
@@ -144,7 +144,7 @@ export default function AppNav({ user }: { user: CurrentUser }) {
       {/* Sidebar (desktop) */}
       <aside className="hidden w-60 flex-col border-r border-slate-200 bg-white sm:flex">
         <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-5">
-          <Image src="/logo-chp.jpg" alt="Châu Hoàng Phát" width={38} height={38} className="rounded-lg" />
+          <Image src="/logo-chp.jpg" alt="Châu Hoàng Phát" width={38} height={38} className="h-[38px] w-[38px] rounded-lg" />
           <div>
             <p className="font-semibold text-slate-900">CHP</p>
             <p className="text-xs text-slate-500">Quản lý nội bộ</p>

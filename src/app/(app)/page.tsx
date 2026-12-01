@@ -357,7 +357,7 @@ export default async function HomePage() {
           alt="Châu Hoàng Phát"
           width={80}
           height={80}
-          className="rounded-xl"
+          className="h-20 w-20 rounded-xl"
           priority
         />
         <div>
