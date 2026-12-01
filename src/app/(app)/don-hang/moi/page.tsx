@@ -64,7 +64,7 @@ export default async function DonHangMoiPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="mx-auto max-w-6xl px-4 py-6">
       <h1 className="mb-4 text-xl font-semibold text-slate-900">Nhập lô hàng mới</h1>
       <DonHangForm
         masterData={{
