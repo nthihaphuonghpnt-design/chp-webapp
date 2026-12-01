@@ -183,12 +183,12 @@ export default function CreditView({
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
           <thead className="bg-slate-50 text-left text-slate-500">
             <tr>
-              <th className="px-3 py-2 font-medium">{tab}</th>
-              <th className="px-3 py-2 text-right font-medium">Số dư credit</th>
-              <th className="px-3 py-2"></th>
+              <th className="px-3 py-2 font-medium" style={{ width: "50%" }}>{tab}</th>
+              <th className="px-3 py-2 text-right font-medium" style={{ width: "15%" }}>Số dư credit</th>
+              <th className="px-3 py-2" style={{ width: "35%" }}></th>
             </tr>
           </thead>
           <tbody>

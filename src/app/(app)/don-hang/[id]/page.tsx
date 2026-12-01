@@ -519,13 +519,13 @@ export default async function DonHangDetailPage({ params }: { params: Promise<{ 
             <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
               <h2 className="mb-3 text-sm font-semibold text-slate-900">Tạm ứng & đã chi cho lô này</h2>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
                   <thead className="text-left text-xs font-medium text-slate-500">
                     <tr>
-                      <th className="py-1 pr-3">Nhân viên</th>
-                      <th className="py-1 pr-3">Đã tạm ứng</th>
-                      <th className="py-1 pr-3">Đã chi (kể cả chi hộ)</th>
-                      <th className="py-1 pr-3">Còn lại</th>
+                      <th className="py-1 pr-3" style={{ width: "30%" }}>Nhân viên</th>
+                      <th className="py-1 pr-3" style={{ width: "22%" }}>Đã tạm ứng</th>
+                      <th className="py-1 pr-3" style={{ width: "26%" }}>Đã chi (kể cả chi hộ)</th>
+                      <th className="py-1 pr-3" style={{ width: "22%" }}>Còn lại</th>
                     </tr>
                   </thead>
                   <tbody>

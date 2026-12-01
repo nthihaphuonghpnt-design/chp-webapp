@@ -307,15 +307,22 @@ export default function BangGiaView({
       {importMsg && <p className="mb-4 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{importMsg}</p>}
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
           <thead className="bg-slate-50 text-left text-slate-500">
             <tr>
-              {["Khách hàng", "Loại chi phí", "Mặt hàng", "Đơn giá", "Đơn vị", "Trạng thái"].map((h) => (
-                <th key={h} className="px-3 py-2 font-medium">
+              {[
+                ["Khách hàng", "24%"],
+                ["Loại chi phí", "18%"],
+                ["Mặt hàng", "18%"],
+                ["Đơn giá", "14%"],
+                ["Đơn vị", "10%"],
+                ["Trạng thái", "10%"],
+              ].map(([h, w]) => (
+                <th key={h} className="px-3 py-2 font-medium" style={{ width: w }}>
                   {h}
                 </th>
               ))}
-              {canEdit && <th className="px-3 py-2"></th>}
+              {canEdit && <th className="px-3 py-2" style={{ width: "6%" }}></th>}
             </tr>
           </thead>
           <tbody>

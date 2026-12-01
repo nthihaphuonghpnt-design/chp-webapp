@@ -397,11 +397,19 @@ export default function SoQuyView({
       )}
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
           <thead className="bg-slate-50 text-left text-slate-500">
             <tr>
-              {["Ngày", "Nguồn", "Nội dung", "Đơn hàng", "Thu", "Chi", "Tồn"].map((h) => (
-                <th key={h} className="px-3 py-2 font-medium">
+              {[
+                ["Ngày", "8%"],
+                ["Nguồn", "14%"],
+                ["Nội dung", "32%"],
+                ["Đơn hàng", "10%"],
+                ["Thu", "12%"],
+                ["Chi", "12%"],
+                ["Tồn", "12%"],
+              ].map(([h, w]) => (
+                <th key={h} className="px-3 py-2 font-medium" style={{ width: w }}>
                   {h}
                 </th>
               ))}
