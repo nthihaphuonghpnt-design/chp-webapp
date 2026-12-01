@@ -266,7 +266,7 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-7xl px-4 py-8">
       {soLieuNhanh && (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
           <Link href="/don-hang" className="rounded-xl border border-slate-200 bg-white p-3 hover:bg-slate-50">
