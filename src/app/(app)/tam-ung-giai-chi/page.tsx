@@ -78,7 +78,7 @@ export default async function TamUngGiaiChiPage({
   const laKeToanHoacGiamDoc = user?.phong_ban === "Kế toán" || user?.phong_ban === "Giám đốc";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6">
+    <div className="mx-auto w-[min(94%,1600px)] px-4 pt-6">
       <TamUngGiaiChiBulkExcelTools
         donHangList={donHangList ?? []}
         nhanVienList={nhanVienList ?? []}

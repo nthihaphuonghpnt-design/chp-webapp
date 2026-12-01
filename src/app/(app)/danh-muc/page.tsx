@@ -16,7 +16,7 @@ const ITEMS = [
 
 export default function DanhMucIndexPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
+    <div className="mx-auto w-[min(94%,1600px)] px-4 py-6">
       <h1 className="mb-4 text-xl font-semibold text-slate-900">Danh mục dùng chung</h1>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {ITEMS.map((item) => (

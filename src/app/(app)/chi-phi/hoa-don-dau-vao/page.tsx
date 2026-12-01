@@ -29,7 +29,7 @@ export default async function HoaDonDauVaoPage({
 
   return (
     <div>
-      <div className="mx-auto max-w-7xl px-4 pt-4">
+      <div className="mx-auto w-[min(94%,1600px)] px-4 pt-4">
         <Link href="/chi-phi/bang-luong" className="text-sm font-medium text-blue-600 underline">
           → Xem Bảng lương (tính lương + BHXH + thuế TNCN từng nhân viên)
         </Link>
