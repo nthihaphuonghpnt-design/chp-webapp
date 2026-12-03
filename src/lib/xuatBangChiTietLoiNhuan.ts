@@ -1,37 +1,45 @@
 import ExcelJS from "exceljs";
-import type { DongLoiNhuan } from "./bangChiTietLoiNhuan";
+import { CONG_TY_HEADER_LINES } from "./excel";
+import { NGUOI_TRA_LOI_NHUAN, type DongLoiNhuan } from "./bangChiTietLoiNhuan";
 
 export interface BangLoiNhuan {
   soDonHang: string;
   khachHang: string;
   hangHoa?: string;
+  soBill?: string;
+  thongTinHang?: string;
   ops?: string;
   cs?: string;
   giaoNhan?: string;
   tamUng: number;
-  hoaHong: number;
+  thuongCs: number;
+  thuongOps: number;
+  giaoNhanDaTra: number;
+  opsDaTra: number;
   rows: DongLoiNhuan[];
 }
 
-export function taoBangChiTietLoiNhuan(data: BangLoiNhuan) {
+type Logo = { data: string; extension: "jpeg" };
+
+export function taoBangChiTietLoiNhuan(data: BangLoiNhuan, logo?: Logo | null) {
   const wb = new ExcelJS.Workbook();
-  themBangChiTietLoiNhuan(wb, data, "Lợi nhuận");
+  themBangChiTietLoiNhuan(wb, data, "Lợi nhuận", logo);
   return wb;
 }
 
-export function themBangChiTietLoiNhuan(wb: ExcelJS.Workbook, data: BangLoiNhuan, tenSheet: string) {
+export function themBangChiTietLoiNhuan(wb: ExcelJS.Workbook, data: BangLoiNhuan, tenSheet: string, logo?: Logo | null) {
   const ws = wb.addWorksheet(tenSheet, {
     views: [{ showGridLines: false }],
     pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 1 },
   });
-  ws.columns = [20, 13, 17, 12, 20, 17, 17, 15].map((width) => ({ width }));
+  ws.columns = [20, 13, 17, 12, 20, 17, 17, 15, 24, 48, 16].map((width) => ({ width }));
   const totalRow = 8 + Math.max(data.rows.length, 4);
   const footer = totalRow + 5;
-  ws.pageSetup.printArea = `A1:H${footer}`;
+  ws.pageSetup.printArea = `A1:K${footer}`;
 
   const line = { style: "thin" as const };
   for (let r = 1; r <= footer; r++) {
-    ws.getRow(r).height = r === 1 ? 44 : r === footer ? 49 : r >= 8 && r < totalRow ? 48 : 15;
+    ws.getRow(r).height = r === 1 ? 74 : r === footer ? 49 : r >= 8 && r < totalRow ? 48 : 15;
     for (let c = 1; c <= 8; c++) {
       const cell = ws.getCell(r, c);
       cell.font = { name: "Times New Roman", size: 11 };
@@ -58,10 +66,21 @@ export function themBangChiTietLoiNhuan(wb: ExcelJS.Workbook, data: BangLoiNhuan
     cell.alignment = { ...cell.alignment, horizontal: "right" };
   }
 
-  ws.mergeCells("A1:H1");
-  put("A1", "BẢNG CHI TIẾT LỢI NHUẬN", { bold: true, center: true, size: 15 });
+  ws.mergeCells("A1:C1");
+  ws.mergeCells("D1:H1");
+  put("D1", { richText: CONG_TY_HEADER_LINES.map((line, index) => ({
+    text: (index ? "\n" : "") + line.text,
+    font: { name: "Arial", size: line.size ?? 10, bold: line.bold, italic: line.italic,
+      color: line.color ? { argb: line.color } : undefined },
+  })) });
+  if (logo) {
+    const logoId = wb.addImage({ base64: logo.data, extension: logo.extension });
+    ws.addImage(logoId, { tl: { col: 0, row: 0 }, ext: { width: 300, height: 86 } });
+  } else {
+    put("A1", "CTY CHÂU HOÀNG PHÁT", { bold: true, center: true, size: 14 });
+  }
   ws.mergeCells("A2:F3");
-  put("A2", "CTY CHÂU HOÀNG PHÁT", { bold: true, center: true, size: 14 });
+  put("A2", "BẢNG CHI TIẾT LỢI NHUẬN", { bold: true, center: true, size: 15 });
   ws.mergeCells("G2:H2");
   put("G2", "STK no. 108287683930", { bold: true, yellow: true });
   ws.mergeCells("G3:H3");
@@ -85,6 +104,9 @@ export function themBangChiTietLoiNhuan(wb: ExcelJS.Workbook, data: BangLoiNhuan
   ws.mergeCells(`H4:H${totalRow - 1}`);
   put("G4", "profit (lợi nhuận):", { center: true });
 
+  put("I4", "Người trả", { bold: true });
+  put("J4", "Mã NCC / đối tác", { bold: true });
+  put("K4", "Số tiền đã trả", { bold: true });
   const buy = data.rows.reduce((total, row) => total + (row.buy ?? 0), 0);
   const sell = data.rows.reduce((total, row) => total + (row.sell ?? 0), 0);
   data.rows.forEach((row, i) => {
@@ -95,41 +117,54 @@ export function themBangChiTietLoiNhuan(wb: ExcelJS.Workbook, data: BangLoiNhuan
     money(`D${r}`, row.buy);
     put(`E${r}`, row.tenSell);
     money(`F${r}`, row.sell);
+    put(`I${r}`, row.nguoiTra ? NGUOI_TRA_LOI_NHUAN[row.nguoiTra] : "");
+    put(`J${r}`, row.maBenThuBa || "");
+    money(`K${r}`, row.daTra ?? null);
   });
+  for (let r = 8; r < totalRow; r++) {
+    ws.getCell(`I${r}`).dataValidation = {
+      type: "list", allowBlank: true, showErrorMessage: true,
+      formulae: [`"${Object.values(NGUOI_TRA_LOI_NHUAN).join(",")}"`],
+    };
+  }
 
-  put(`A${totalRow}`, "TONG CONG");
-  put(`E${totalRow}`, "TONG CONG");
+  put(`A${totalRow}`, "TỔNG CỘNG");
+  put(`E${totalRow}`, "TỔNG CỘNG");
   money(`D${totalRow}`, { formula: `SUM(D8:D${totalRow - 1})`, result: buy }, true);
   money(`F${totalRow}`, { formula: `SUM(F8:F${totalRow - 1})`, result: sell }, true);
   money("H4", { formula: `F${totalRow}-D${totalRow}`, result: sell - buy }, true);
 
   put(`A${totalRow + 1}`, "GIAO NHẬN:", { bold: true });
-  money(`D${totalRow + 1}`, { formula: `D${totalRow}`, result: buy }, true);
+  money(`D${totalRow + 1}`, data.giaoNhanDaTra, true);
   ws.mergeCells(`A${totalRow + 2}:D${totalRow + 2}`);
   put(`A${totalRow + 2}`, "Công ty giao dịch");
   ws.mergeCells(`E${totalRow + 2}:F${totalRow + 2}`);
-  put(`E${totalRow + 2}`, "hãng tàu", { center: true });
+  put(`E${totalRow + 2}`, "Thông tin tàu", { center: true });
   ws.mergeCells(`A${totalRow + 3}:D${totalRow + 4}`);
   ws.mergeCells(`E${totalRow + 3}:F${totalRow + 4}`);
   put(`A${totalRow + 3}`, data.khachHang, { bold: true, center: true });
 
   ws.getRow(totalRow + 3).height = 28;
   ws.getRow(totalRow + 4).height = 24;
-  put(`G${totalRow}`, "COMMS", { bold: true, red: true });
-  money(`H${totalRow}`, data.hoaHong || null);
-  ws.mergeCells(`G${totalRow + 1}:G${totalRow + 2}`);
-  ws.mergeCells(`H${totalRow + 1}:H${totalRow + 2}`);
-  put(`G${totalRow + 1}`, "GN ỨNG", { center: true });
-  money(`H${totalRow + 1}`, { formula: "D6", result: data.tamUng });
-  put(`G${totalRow + 3}`, "CHI PHÍ GN", { bold: true, red: true, center: true });
-  money(`H${totalRow + 3}`, { formula: `D${totalRow}`, result: buy }, true, true);
-  put(`G${totalRow + 4}`, "GN NỢ", { center: true });
-  money(`H${totalRow + 4}`, { formula: `H${totalRow + 1}-H${totalRow + 3}`, result: data.tamUng - buy });
+  put(`E${totalRow + 3}`, data.soBill ? `Số Bill: ${data.soBill}` : "Số Bill của lô");
+  put(`G${totalRow}`, "COMMS CS", { bold: true, red: true });
+  money(`H${totalRow}`, data.thuongCs);
+  put(`G${totalRow + 1}`, "COMMS OPS", { bold: true, red: true });
+  money(`H${totalRow + 1}`, data.thuongOps);
+  put(`G${totalRow + 2}`, "OPS ỨNG");
+  money(`H${totalRow + 2}`, data.tamUng);
+  put(`G${totalRow + 3}`, "CHI PHÍ OPS", { bold: true, red: true, center: true });
+  money(`H${totalRow + 3}`, data.opsDaTra, true, true);
+  put(`G${totalRow + 4}`, "OPS NỢ", { center: true });
+  money(`H${totalRow + 4}`, {
+    formula: `H${totalRow + 2}-H${totalRow + 3}`,
+    result: data.tamUng - data.opsDaTra,
+  });
 
   ws.mergeCells(`A${footer}:D${footer}`);
   ws.mergeCells(`E${footer}:F${footer}`);
   ws.mergeCells(`G${footer}:H${footer}`);
-  put(`A${footer}`, "Description (tên hàng hóa) :", { center: true });
-  put(`E${footer}`, data.hangHoa || "", { bold: true, center: true });
+  put(`A${footer}`, data.hangHoa ? `Description (tên hàng hóa): ${data.hangHoa}` : "Description (tên hàng hóa):", { center: true });
+  put(`E${footer}`, data.thongTinHang || "", { bold: true, center: true });
   put(`G${footer}`, "Ký Tên Và Đóng Dấu", { bold: true, center: true });
 }
