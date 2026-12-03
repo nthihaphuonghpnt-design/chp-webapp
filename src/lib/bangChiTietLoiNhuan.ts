@@ -26,13 +26,19 @@ function docTien(value: unknown, o: string): number | null {
   throw new Error(`Số tiền tại ô ${o} không hợp lệ.`);
 }
 
+export function docSoDonBangLoiNhuan(data: unknown[][]) {
+  const labels = data.flatMap((row) => row.map((cell) => String(cell ?? "").trim()))
+    .filter((cell) => /^file\s*no\.?\s*[:.]?\s*/i.test(cell));
+  const fileNo = labels[0]?.replace(/^file\s*no\.?\s*[:.]?\s*/i, "").trim();
+  if (labels.length !== 1 || !fileNo) throw new Error("Bảng phải có đúng một file no. hợp lệ.");
+  return fileNo.toUpperCase();
+}
+
 export function docBangLoiNhuan(data: unknown[][], soDonHang: string): DongLoiNhuan[] {
   const text = (r: unknown[], c: number) => String(r[c] ?? "").trim();
-  const fileRows = data.flatMap((row) => row.map((cell) => String(cell ?? "").trim()))
-    .filter((cell) => /^file\s*no\.?\s*[:.]?\s*/i.test(cell));
-  const fileNo = fileRows[0]?.replace(/^file\s*no\.?\s*[:.]?\s*/i, "").trim();
-  if (fileRows.length !== 1 || !fileNo || fileNo.toUpperCase() !== soDonHang.trim().toUpperCase()) {
-    throw new Error(`File no. ${fileNo || "(để trống)"} không khớp với đơn ${soDonHang}.`);
+  const fileNo = docSoDonBangLoiNhuan(data);
+  if (fileNo !== soDonHang.trim().toUpperCase()) {
+    throw new Error(`File no. ${fileNo} không khớp với đơn ${soDonHang}.`);
   }
   const start = data.findIndex((row) => chuanHoaNhan(text(row, 0)) === "chi phi lam hang"
     && chuanHoaNhan(text(row, 4)) === "thu khach hang");

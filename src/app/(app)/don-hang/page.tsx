@@ -143,6 +143,8 @@ export default async function DonHangPage() {
         khachHangList={khachHang ?? []}
         saleList={saleList ?? []}
         hienTruongList={hienTruongList ?? []}
+        canExportProfit={["Kế toán", "Giám đốc", "Sale"].includes(user?.phong_ban ?? "")}
+        canImportProfit={user?.phong_ban === "Kế toán"}
         canBulkAssign={canCreate || user?.phong_ban === "Kế toán"}
       />
     </div>
