@@ -1,5 +1,6 @@
 "use client";
 
+import { soTienTraKhiDuyetBangLoiNhuan } from "@/lib/bangChiTietLoiNhuan";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import SearchableSelect, { type SearchableOption } from "@/components/common/SearchableSelect";
@@ -743,9 +744,12 @@ export default function ChiPhiGopSection({
       const nguon = raw.nguon_thanh_toan;
       if (nguon === "Tiền mặt" || nguon === "Tài khoản công ty") {
         const tongTienNo = rv.loai === "chi_phi" ? raw.tong_tien : raw.so_tien_da_chi;
-        payload.so_tien_da_thanh_toan = tongTienNo;
-        payload.phuong_thuc_thanh_toan = nguon;
-        payload.tinh_trang_thanh_toan = "Đã đủ";
+        const daTraNhapExcel = rv.loai === "chi_phi" ? soTienTraKhiDuyetBangLoiNhuan(raw.ghi_chu) : undefined;
+        const daTra = daTraNhapExcel ?? tongTienNo;
+        payload.so_tien_da_thanh_toan = daTra;
+        payload.phuong_thuc_thanh_toan = daTraNhapExcel === undefined || (daTra && daTra > 0) ? nguon : null;
+        payload.tinh_trang_thanh_toan = daTraNhapExcel === undefined ? "Đã đủ"
+          : !daTra ? "Chưa thanh toán" : daTra < (tongTienNo ?? 0) ? "Một phần" : "Đã đủ";
       }
     }
     const { data, error } = await supabase.from(table).update(payload).eq("id", rv.raw.id).select(safeCols).single();
