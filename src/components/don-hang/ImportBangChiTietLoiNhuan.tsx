@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import * as XLSX from "xlsx";
 import { createClient } from "@/lib/supabase/client";
-import { chuanHoaNhan, docBangLoiNhuan, GHI_CHU_IMPORT_LOI_NHUAN, type DongLoiNhuan } from "@/lib/bangChiTietLoiNhuan";
+import { docBangLoiNhuan, type DongLoiNhuan } from "@/lib/bangChiTietLoiNhuan";
+import { docCacSheetLoiNhuan, luuBangLoiNhuan } from "@/lib/nhapBangChiTietLoiNhuan";
 
 interface Props {
   donHangId: string;
@@ -32,20 +32,9 @@ export default function ImportBangChiTietLoiNhuan({ donHangId, soDonHang, ngayLe
     setPreview(null);
     setLoading(true);
     try {
-      const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
-      const sheets = wb.SheetNames.map((name) => XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], {
-        header: 1, range: 0, defval: "",
-      }));
-      const profitSheets = sheets.filter((rows) => rows.some((row) =>
-        row.some((cell) => chuanHoaNhan(String(cell)) === "bang chi tiet loi nhuan")));
-      if (profitSheets.length !== 1) throw new Error("File phải có đúng một sheet Bảng chi tiết lợi nhuận.");
-      const [rows] = profitSheets;
-      // Keep invoice formatting (including leading zeros) while retaining numeric amounts.
-      const sheet = wb.Sheets[wb.SheetNames[sheets.indexOf(rows)]];
-      for (let index = 0; index < rows.length; index++) {
-        if (typeof rows[index][2] === "number") rows[index][2] = sheet[`C${index + 1}`]?.w ?? rows[index][2];
-      }
-      setPreview(docBangLoiNhuan(rows, soDonHang));
+      const sheets = docCacSheetLoiNhuan(await file.arrayBuffer());
+      if (sheets.length !== 1) throw new Error("File phải có đúng một sheet Bảng chi tiết lợi nhuận.");
+      setPreview(docBangLoiNhuan(sheets[0].rows, soDonHang));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không đọc được file Excel.");
     } finally {
@@ -60,46 +49,10 @@ export default function ImportBangChiTietLoiNhuan({ donHangId, soDonHang, ngayLe
     setError("");
     try {
       const supabase = createClient();
-      const { data: alreadyImported, error: queryError } = await supabase.from("phat_sinh_chi_phi")
-        .select("id").eq("don_hang_id", donHangId)
-        .like("ghi_chu", `${GHI_CHU_IMPORT_LOI_NHUAN}%`).limit(1);
-      if (queryError) throw new Error(queryError.message);
-      if (alreadyImported?.length) throw new Error("Đơn này đã có chi phí nhập từ bảng lợi nhuận. Hãy đối chiếu các dòng đã nhập trước khi nhập lại.");
-      if (preview.some((row) => dongHienCo.some((old) =>
-        (row.buy ?? 0) === (old.buy ?? 0) && (row.sell ?? 0) === (old.sell ?? 0) && row.chiHo === old.chiHo &&
-        (row.soHoaDon ? row.soHoaDon === old.soHoaDon :
-          chuanHoaNhan(row.tenBuy || row.tenSell) === chuanHoaNhan(old.tenBuy || old.tenSell))))) {
-        throw new Error("File có khoản tiền trùng với chi phí hiện có của đơn. Hãy đối chiếu và bỏ dòng đã nhập trong Excel.");
-      }
-
-      const records = await Promise.all(preview.map(async (row, index) => {
-        const ten = chuanHoaNhan((row.tenBuy || row.tenSell).replace(/\s*\([^()]*\)\s*$/, ""));
-        const ma = ({ "cuoc van chuyen": "TR003", "phi nang": "CT001", "phi ha": "CT002" } as Record<string, string>)[ten];
-        const loai = loaiChiPhi.find((cp) => chuanHoaNhan(cp.ten) === ten)
-          ?? loaiChiPhi.find((cp) => cp.ma === ma);
-        // Stable IDs make simultaneous confirmations for the same order collide atomically.
-        const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`chp-loi-nhuan:${donHangId}:${index}`)));
-        const hex = Array.from(hash.slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
-        const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
-        return {
-          id,
-          don_hang_id: donHangId,
-          loai_chi_phi_id: loai?.id ?? null,
-          so_tien_da_chi: row.buy,
-          gia_ban_sell: row.sell,
-          chi_ho: row.chiHo,
-          noi_bo: !row.chiHo,
-          so_chung_tu_goc: row.soHoaDon || null,
-          ngay_phat_sinh: ngayLenDon,
-          nguoi_nhap_id: nguoiNhapId,
-          ghi_chu: GHI_CHU_IMPORT_LOI_NHUAN + JSON.stringify([row.tenBuy, row.tenSell, index]),
-          trang_thai: "Nháp",
-        };
-      }));
-      const { error: saveError } = await supabase.from("phat_sinh_chi_phi").insert(records);
-      if (saveError) throw new Error(saveError.code === "23505" ? "Đơn này đã có lần nhập bảng lợi nhuận. Hãy đối chiếu dữ liệu đã nhập." : saveError.message);
+      const count = await luuBangLoiNhuan(supabase,
+        { donHangId, ngayLenDon, nguoiNhapId, loaiChiPhi, dongHienCo }, preview);
       setPreview(null);
-      setMessage(`Đã nhập ${records.length} dòng chi phí ở trạng thái Nháp.`);
+      setMessage(`Đã nhập ${count} dòng chi phí ở trạng thái Nháp.`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Lỗi khi lưu dữ liệu.");

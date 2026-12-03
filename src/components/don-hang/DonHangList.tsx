@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import StatusBadge from "./StatusBadge";
+import BangLoiNhuanHangLoat from "./BangLoiNhuanHangLoat";
 import { createClient } from "@/lib/supabase/client";
 
 const CHUA_GAN = "__chua_gan__";
@@ -71,6 +72,8 @@ export default function DonHangList({
   saleList = [],
   hienTruongList = [],
   canBulkAssign = false,
+  canExportProfit = false,
+  canImportProfit = false,
 }: {
   initialRows: Row[];
   khachHangList?: KhachHangOption[];
@@ -79,6 +82,8 @@ export default function DonHangList({
   /** P2 muc 12 (2026-11-27): Sale/Chung tu/Giam doc — cung quyen voi
    * canManageDonHang, cho gan Sale hang loat cho cac don con "—". */
   canBulkAssign?: boolean;
+  canExportProfit?: boolean;
+  canImportProfit?: boolean;
 }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -121,6 +126,10 @@ export default function DonHangList({
       return b.ngay_len_don.localeCompare(a.ngay_len_don);
     });
   }, [rows, query, statusFilter, khachHangFilter, saleFilter, hienTruongFilter, tuNgay, denNgay, onlyPending]);
+
+  const canSelect = canBulkAssign || canExportProfit;
+  const selectedProfit = rows.filter((row) => selected.has(row.id)).map((row) => row.so_don_hang);
+  const allFilteredSelected = filtered.length > 0 && filtered.every((row) => selected.has(row.id));
 
   const selectClass =
     "rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none";
@@ -223,6 +232,29 @@ export default function DonHangList({
         </div>
       </div>
 
+      {canExportProfit && (
+        <div>
+          <label className="mb-2 inline-flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={allFilteredSelected} disabled={!filtered.length}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setSelected((previous) => {
+                  const next = new Set(previous);
+                  for (const row of filtered) {
+                    if (checked) next.add(row.id);
+                    else next.delete(row.id);
+                  }
+                  return next;
+                });
+              }} />
+            Chọn {filtered.length} đơn đang hiển thị
+          </label>
+          {selected.size > 0 && <button type="button" onClick={() => setSelected(new Set())}
+            className="ml-3 text-sm text-blue-700">Bỏ chọn tất cả</button>}
+          <BangLoiNhuanHangLoat selected={selectedProfit} canImport={canImportProfit} />
+        </div>
+      )}
+
       {canBulkAssign && selected.size > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-blue-50 p-3 text-sm">
           <span>
@@ -253,29 +285,32 @@ export default function DonHangList({
       {/* Mobile: cards */}
       <div className="flex flex-col gap-3 sm:hidden">
         {filtered.map((row) => (
-          <Link
-            key={row.id}
-            href={`/don-hang/${row.id}`}
-            className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <div className="mb-1 flex items-center justify-between">
-              <span className="font-semibold text-slate-900">{row.so_don_hang}</span>
-              <StatusBadge status={row.trang_thai} />
-            </div>
-            <p className="text-sm text-slate-600">{customerName(row)}</p>
-            {row.thieu_du_lieu && <p className="text-xs text-amber-700">⚠ Thiếu {row.thieu_du_lieu}</p>}
-            <p className="mt-1 text-xs text-slate-400">
-              {row.loai_don_hang} · {cargoSummary(row)} · {row.ngay_len_don}
-            </p>
-            <div className="mt-2 flex gap-2 text-xs">
-              <span className={row.ops_xac_nhan ? "text-green-600" : "text-slate-400"}>
-                {row.ops_xac_nhan ? "✓" : "○"} OPS
-              </span>
-              <span className={row.cs_xac_nhan ? "text-green-600" : "text-slate-400"}>
-                {row.cs_xac_nhan ? "✓" : "○"} CS
-              </span>
-            </div>
-          </Link>
+          <div key={row.id} className="relative">
+            {canExportProfit && <input type="checkbox" aria-label={`Chọn đơn ${row.so_don_hang}`}
+              checked={selected.has(row.id)} onChange={() => toggleChon(row.id)} className="absolute bottom-4 right-4" />}
+            <Link
+              href={`/don-hang/${row.id}`}
+              className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+            >
+              <div className="mb-1 flex items-center justify-between">
+                <span className="font-semibold text-slate-900">{row.so_don_hang}</span>
+                <StatusBadge status={row.trang_thai} />
+              </div>
+              <p className="text-sm text-slate-600">{customerName(row)}</p>
+              {row.thieu_du_lieu && <p className="text-xs text-amber-700">⚠ Thiếu {row.thieu_du_lieu}</p>}
+              <p className="mt-1 text-xs text-slate-400">
+                {row.loai_don_hang} · {cargoSummary(row)} · {row.ngay_len_don}
+              </p>
+              <div className="mt-2 flex gap-2 text-xs">
+                <span className={row.ops_xac_nhan ? "text-green-600" : "text-slate-400"}>
+                  {row.ops_xac_nhan ? "✓" : "○"} OPS
+                </span>
+                <span className={row.cs_xac_nhan ? "text-green-600" : "text-slate-400"}>
+                  {row.cs_xac_nhan ? "✓" : "○"} CS
+                </span>
+              </div>
+            </Link>
+          </div>
         ))}
         {filtered.length === 0 && (
           <p className="py-8 text-center text-sm text-slate-400">Chưa có đơn hàng nào.</p>
@@ -287,7 +322,7 @@ export default function DonHangList({
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-500">
             <tr>
-              {canBulkAssign && <th className="px-2 py-3"></th>}
+              {canSelect && <th className="px-2 py-3"></th>}
               <th className="sticky left-0 z-10 bg-slate-50 px-4 py-3 font-medium">Số đơn</th>
               <th className="sticky left-[112px] z-10 bg-slate-50 px-4 py-3 font-medium">Khách hàng</th>
               <th className="px-4 py-3 font-medium">Loại</th>
@@ -305,9 +340,9 @@ export default function DonHangList({
                 className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
                 onClick={() => router.push(`/don-hang/${row.id}`)}
               >
-                {canBulkAssign && (
+                {canSelect && (
                   <td className="px-2 py-3" onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleChon(row.id)} />
+                    <input type="checkbox" aria-label={`Chọn đơn ${row.so_don_hang}`} checked={selected.has(row.id)} onChange={() => toggleChon(row.id)} />
                   </td>
                 )}
                 <td className="sticky left-0 z-10 bg-white px-4 py-3 font-medium text-blue-600">{row.so_don_hang}</td>
@@ -327,7 +362,7 @@ export default function DonHangList({
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={canBulkAssign ? 9 : 8} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={canSelect ? 9 : 8} className="px-4 py-8 text-center text-slate-400">
                   Chưa có đơn hàng nào.
                 </td>
               </tr>
