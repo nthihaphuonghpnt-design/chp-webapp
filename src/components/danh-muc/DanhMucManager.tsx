@@ -683,6 +683,204 @@ export function FormModal({
   const [quickAddSaving, setQuickAddSaving] = useState(false);
   const [quickAddError, setQuickAddError] = useState<string | null>(null);
 
-  // ... rest of FormModal remains the same as original (not shown fully here for brevity, but in real upload it would be complete)
-  // For this fix, we assume the FormModal body is unchanged from original; in practice the full file was prepared locally.
+  function set(key: string, value: string) {
+    setValues((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function handleQuickAdd(f: FieldConfig) {
+    if (!f.quickAddTable || !quickAddText.trim()) return;
+    setQuickAddSaving(true);
+    setQuickAddError(null);
+    const supabase = createClient();
+    const { data, error: err } = await supabase.from(f.quickAddTable).insert({ ten: quickAddText.trim() }).select("id, ten").single();
+    setQuickAddSaving(false);
+    if (err) {
+      setQuickAddError(err.message);
+      return;
+    }
+    const opt = { value: data.id as string, label: data.ten as string };
+    setExtraOptions((prev) => ({ ...prev, [f.key]: [...(prev[f.key] ?? []), opt] }));
+    set(f.key, opt.value);
+    setQuickAddKey(null);
+    setQuickAddText("");
+  }
+
+  async function handleTaxBlur() {
+    if (!taxLookup) return;
+    const code = values[taxLookup.taxField]?.trim();
+    if (!code || !/^\d{10}(\d{3})?$/.test(code)) return;
+
+    setLookingUp(true);
+    setLookupMsg(null);
+    const result = await lookupTaxCode(code);
+    setLookingUp(false);
+
+    if (!result || !result.name) {
+      setLookupMsg("Không tìm thấy thông tin cho mã số thuế này — vui lòng nhập tay.");
+      return;
+    }
+    setValues((prev) => ({
+      ...prev,
+      [taxLookup.nameField]: result.name || prev[taxLookup.nameField],
+      [taxLookup.addressField]: result.address || prev[taxLookup.addressField],
+    }));
+    setLookupMsg("Đã tự động điền tên và địa chỉ — anh kiểm tra lại trước khi lưu.");
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    // FormModal duoc goi tu ben trong 1 form khac (vi du nut "+" o
+    // QuickAddSelect trong DonHangForm) nen <form> o day co the nam long
+    // trong <form> ngoai ve mat REACT TREE (props/children), du DOM thuc te
+    // da duoc tach ra qua createPortal ben duoi. stopPropagation() o day
+    // chan dung React synthetic event bubble len form ngoai theo cay React
+    // (portal khong lam mat lien ket nay) — thieu dong nay thi form ngoai
+    // van bi submit theo (mat du lieu dang nhap).
+    e.stopPropagation();
+    onSubmit(values);
+  }
+
+  // Nested <form> that trong DOM (form ngoai chua form nay) khong chi sai
+  // HTML ma con lam TRINH DUYET tu xu ly submit event nhu mot native form
+  // submission binh thuong, KHONG qua duoc React synthetic event system —
+  // nghia la ca preventDefault() lan stopPropagation() o tren deu khong
+  // chay toi (da kiem chung truc tiep bang repro doc lap, khong chi doc
+  // code). createPortal ra document.body giai quyet tan goc: form nay
+  // khong con la con chau DOM cua form ngoai nua nen khong con "nested
+  // form" that su, React synthetic event lai hoat dong binh thuong.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
+      <form
+        onSubmit={handleSubmit}
+        className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-2xl"
+      >
+        <h2 className="mb-4 text-lg font-semibold text-slate-900">
+          {initial ? "Sửa thông tin" : "Thêm mới"}
+        </h2>
+
+        <div className="flex flex-col gap-4">
+          {fields.map((f) => (
+            <div key={f.key}>
+              <label className="mb-1 block text-sm font-medium text-slate-700">
+                {f.label}
+                {f.required && <span className="text-red-500"> *</span>}
+              </label>
+              {f.type === "textarea" ? (
+                <textarea
+                  required={f.required}
+                  value={values[f.key]}
+                  onChange={(e) => set(f.key, e.target.value)}
+                  rows={3}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              ) : f.type === "select" ? (
+                <>
+                  <div className="flex gap-2">
+                    <select
+                      required={f.required}
+                      value={values[f.key]}
+                      onChange={(e) => set(f.key, e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none"
+                    >
+                      <option value="">-- Chọn --</option>
+                      {[...(f.options ?? []), ...(extraOptions[f.key] ?? [])].map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                    {f.quickAddTable && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickAddKey(quickAddKey === f.key ? null : f.key);
+                          setQuickAddText("");
+                          setQuickAddError(null);
+                        }}
+                        title={`Thêm ${f.label.toLowerCase()} mới`}
+                        className="shrink-0 rounded-lg border border-slate-300 px-3 text-sm font-medium text-blue-600 hover:bg-blue-50"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                  {quickAddKey === f.key && (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        autoFocus
+                        value={quickAddText}
+                        onChange={(e) => setQuickAddText(e.target.value)}
+                        placeholder={`Tên ${f.label.toLowerCase()} mới`}
+                        className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleQuickAdd(f);
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={quickAddSaving || !quickAddText.trim()}
+                        onClick={() => handleQuickAdd(f)}
+                        className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white disabled:opacity-60"
+                      >
+                        {quickAddSaving ? "Đang lưu..." : "Lưu"}
+                      </button>
+                    </div>
+                  )}
+                  {quickAddKey === f.key && quickAddError && <p className="mt-1 text-xs text-red-600">{quickAddError}</p>}
+                </>
+              ) : f.type === "number" ? (
+                <MoneyInput
+                  required={f.required}
+                  value={values[f.key]}
+                  onChange={(v) => set(f.key, v)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              ) : (
+                <input
+                  type={f.type}
+                  required={f.required}
+                  value={values[f.key]}
+                  onChange={(e) => set(f.key, e.target.value)}
+                  onBlur={taxLookup?.taxField === f.key ? handleTaxBlur : undefined}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              )}
+              {f.hint && !(taxLookup?.taxField === f.key && (lookingUp || lookupMsg)) && (
+                <p className="mt-1 text-xs text-slate-400">{f.hint}</p>
+              )}
+              {taxLookup?.taxField === f.key && lookingUp && (
+                <p className="mt-1 text-xs text-slate-400">Đang tra cứu...</p>
+              )}
+              {taxLookup?.taxField === f.key && lookupMsg && !lookingUp && (
+                <p className="mt-1 text-xs text-slate-500">{lookupMsg}</p>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+
+        <div className="mt-6 flex gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {saving ? "Đang lưu..." : "Lưu"}
+          </button>
+        </div>
+      </form>
+    </div>,
+    document.body
+  );
 }
