@@ -15,7 +15,12 @@ export interface BangLoiNhuan {
 
 export function taoBangChiTietLoiNhuan(data: BangLoiNhuan) {
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Lợi nhuận", {
+  themBangChiTietLoiNhuan(wb, data, "Lợi nhuận");
+  return wb;
+}
+
+export function themBangChiTietLoiNhuan(wb: ExcelJS.Workbook, data: BangLoiNhuan, tenSheet: string) {
+  const ws = wb.addWorksheet(tenSheet, {
     views: [{ showGridLines: false }],
     pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 1 },
   });
@@ -127,5 +132,4 @@ export function taoBangChiTietLoiNhuan(data: BangLoiNhuan) {
   put(`A${footer}`, "Description (tên hàng hóa) :", { center: true });
   put(`E${footer}`, data.hangHoa || "", { bold: true, center: true });
   put(`G${footer}`, "Ký Tên Và Đóng Dấu", { bold: true, center: true });
-  return wb;
 }
