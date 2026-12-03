@@ -6,6 +6,11 @@ interface Props {
   soDonHang: string;
   khachHang: string;
   hangHoa?: string;
+  ops?: string;
+  cs?: string;
+  soToKhai?: string;
+  soCont?: string;
+  soBill?: string;
   tongBuy: number;
   tongSell: number;
   loiNhuan: number;
@@ -23,6 +28,11 @@ export default function XuatBangChiTietLoiNhuan({
   soDonHang,
   khachHang,
   hangHoa,
+  ops,
+  cs,
+  soToKhai,
+  soCont,
+  soBill,
   tongBuy,
   tongSell,
   loiNhuan,
@@ -39,24 +49,28 @@ export default function XuatBangChiTietLoiNhuan({
     const logo = await taiLogoCongTy();
 
     const columns: ExcelColumn[] = [
-      { header: "", key: "a", width: 22 },
+      { header: "", key: "a", width: 24 },
       { header: "", key: "b", width: 14 },
       { header: "", key: "c", width: 18 },
       { header: "", key: "d", width: 16 },
       { header: "", key: "e", width: 22 },
       { header: "", key: "f", width: 16 },
-      { header: "", key: "g", width: 16 },
-      { header: "", key: "h", width: 18 },
+      { header: "", key: "g", width: 18 },
+      { header: "", key: "h", width: 20 },
     ];
 
     const fmt = (n: number) => (n ? Math.round(n).toLocaleString("en-US") : "-");
 
     const rows: (string | number)[][] = [
       ["BẢNG CHI TIẾT LỢI NHUẬN", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "STK no. 108287683930", ""],
+      ["CTY CHÂU HOÀNG PHÁT", "", "", "", "", "", "file no. " + soDonHang, ""],
       ["", "", "", "", "", "", "", ""],
-      ["CTY CHÂU HOÀNG PHÁT", "", "", "", "", "", "STK no. 108287683930", ""],
-      ["", "", "", "", "", "", "file no. " + soDonHang, ""],
-      ["buy :", "PHÂN LOẠI", "SỐ HĐ CHI HỘ", "VNĐ", "sell :", "VNĐ", "", ""],
+      ["buy :", "PHÂN LOẠI", "SỐ HĐ CHI HỘ", "VNĐ", "sell :", "VNĐ", "OPS:", ops || ""],
+      ["", "", "", "", "", "", "CS:", cs || ""],
+      ["", "", "", "", "", "", "Số tờ khai:", soToKhai || ""],
+      ["", "", "", "", "", "", "Số cont:", soCont || ""],
+      ["", "", "", "", "", "", "Số bill:", soBill || ""],
       ["", "", "", "", "", "", "", ""],
       ["Cước Vận Chuyển", "Nội bộ", "", fmt(cuocBuy), "Cước Vận Chuyển", fmt(cuocSell), "", ""],
       ["Phí Nâng", "Chi hộ", "", fmt(phiNangBuy), "Phí Nâng", fmt(phiNangSell), "", ""],
@@ -64,10 +78,9 @@ export default function XuatBangChiTietLoiNhuan({
       ["Phí khác", "Nội bộ", "", fmt(phiKhacBuy), "Phí khác", fmt(phiKhacSell), "", ""],
       ["", "", "", "", "", "", "", ""],
       ["TỔNG CỘNG", "", "", fmt(tongBuy), "TỔNG CỘNG", fmt(tongSell), "COMMS", ""],
-      ["GIAO NHẬN:", "", "", fmt(tongBuy), "", "", "", ""],
-      ["", "", "", "", "", "", "profit (lợi nhuận):", fmt(loiNhuan)],
+      ["GIAO NHẬN:", "", "", fmt(tongBuy), "", "", "profit (lợi nhuận):", fmt(loiNhuan)],
       ["", "", "", "", "", "", "", ""],
-      ["Description (tên hàng hóa) :", "", "", hangHoa || "", "", "", "", ""],
+      ["Description (tên hàng hóa) :", hangHoa || "", "", "", "", "", "", ""],
       ["", "", "", "", "", "", "Ký Tên Và Đóng Dấu", ""],
     ];
 
