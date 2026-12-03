@@ -14,3 +14,10 @@ export function khoangThangVietNam(now: Date = new Date()) {
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   return { start: `${thang}-01`, end: `${thang}-${String(lastDay).padStart(2, "0")}` };
 }
+
+/** Hiển thị ngày YYYY-MM-DD thành dd/mm/yyyy. Trả về chuỗi gốc nếu không đúng format. */
+export function hienThiNgay(ngay: string | null | undefined): string {
+  if (!ngay || !/^\d{4}-\d{2}-\d{2}/.test(ngay)) return ngay ?? "";
+  const [y, m, d] = ngay.slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
+}
