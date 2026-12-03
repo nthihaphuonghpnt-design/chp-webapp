@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { taiWorkbook } from "@/lib/excel";
+import { taiLogoCongTy, taiWorkbook } from "@/lib/excel";
 import { taoBangChiTietLoiNhuan, type BangLoiNhuan } from "@/lib/xuatBangChiTietLoiNhuan";
 
 export default function XuatBangChiTietLoiNhuan(data: BangLoiNhuan) {
@@ -12,7 +12,7 @@ export default function XuatBangChiTietLoiNhuan(data: BangLoiNhuan) {
     setError("");
     setLoading(true);
     try {
-      await taiWorkbook(taoBangChiTietLoiNhuan(data), `bang-chi-tiet-loi-nhuan-${data.soDonHang}.xlsx`);
+      await taiWorkbook(taoBangChiTietLoiNhuan(data, await taiLogoCongTy()), `bang-chi-tiet-loi-nhuan-${data.soDonHang}.xlsx`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không xuất được file Excel.");
     } finally {

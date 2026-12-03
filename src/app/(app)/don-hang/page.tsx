@@ -117,32 +117,33 @@ export default async function DonHangPage() {
         )}
       </div>
 
-      <DonHangExcelTools
-        rows={exportRows}
-        masterData={{
-          khachHang: khachHang ?? [],
-          loaiContainer: loaiContainer ?? [],
-          hangHoa: hangHoa ?? [],
-          diaDiem: diaDiem ?? [],
-          saleList: saleList ?? [],
-          hienTruongList: hienTruongList ?? [],
-          chungTuList: chungTuList ?? [],
-        }}
-        canImport={canCreate}
-      />
-
-      <ChiPhiPhatSinhBulkExcelTools
-        donHangList={(rows ?? []).map((r) => ({ id: r.id, so_don_hang: r.so_don_hang, ngay_len_don: r.ngay_len_don }))}
-        loaiChiPhiList={loaiChiPhi ?? []}
-        canImport={user?.phong_ban === "Kế toán" || user?.phong_ban === "Giám đốc"}
-      />
-
       <DonHangList
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         initialRows={(rows ?? []).map((r) => ({ ...r, thieu_du_lieu: thieuDuLieuCua(r) })) as any[]}
         khachHangList={khachHang ?? []}
         saleList={saleList ?? []}
         hienTruongList={hienTruongList ?? []}
+        excelTools={<>
+            <DonHangExcelTools
+              rows={exportRows}
+              masterData={{
+                khachHang: khachHang ?? [],
+                loaiContainer: loaiContainer ?? [],
+                hangHoa: hangHoa ?? [],
+                diaDiem: diaDiem ?? [],
+                saleList: saleList ?? [],
+                hienTruongList: hienTruongList ?? [],
+                chungTuList: chungTuList ?? [],
+              }}
+              canImport={canCreate}
+            />
+
+            <ChiPhiPhatSinhBulkExcelTools
+              donHangList={(rows ?? []).map((r) => ({ id: r.id, so_don_hang: r.so_don_hang, ngay_len_don: r.ngay_len_don }))}
+              loaiChiPhiList={loaiChiPhi ?? []}
+              canImport={user?.phong_ban === "Kế toán" || user?.phong_ban === "Giám đốc"}
+            />
+          </>}
         canExportProfit={["Kế toán", "Giám đốc", "Sale"].includes(user?.phong_ban ?? "")}
         canImportProfit={user?.phong_ban === "Kế toán"}
         canBulkAssign={canCreate || user?.phong_ban === "Kế toán"}

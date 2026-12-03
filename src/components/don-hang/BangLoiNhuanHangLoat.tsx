@@ -3,17 +3,19 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { nhapLoiNhuanHangLoat, xuatLoiNhuanHangLoat } from "@/app/(app)/don-hang/bang-loi-nhuan-actions";
-import { docBangLoiNhuan, docSoDonBangLoiNhuan, type DongLoiNhuan } from "@/lib/bangChiTietLoiNhuan";
+import { docBangLoiNhuan, docDoiChieuBangLoiNhuan, docSoDonBangLoiNhuan, type DongLoiNhuan } from "@/lib/bangChiTietLoiNhuan";
 import { docCacSheetLoiNhuan } from "@/lib/nhapBangChiTietLoiNhuan";
-import { taiWorkbook, taoWorkbook } from "@/lib/excel";
+import { taiLogoCongTy, taiWorkbook, taoWorkbook } from "@/lib/excel";
 import { themBangChiTietLoiNhuan } from "@/lib/xuatBangChiTietLoiNhuan";
 
 interface LoNhap {
+  doiTac?: { code: string; ten: string }[];
   source: string;
   ma: string;
   rows: DongLoiNhuan[];
   error?: string;
   saved?: boolean;
+  doiChieu?: ReturnType<typeof docDoiChieuBangLoiNhuan>;
 }
 
 const buttonClass = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50";
@@ -49,6 +51,7 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
     await run("Đang xuất", async () => {
       setLoiXuat([]);
       const wb = taoWorkbook();
+      const logo = await taiLogoCongTy();
       const errors: string[] = [];
       for (let i = 0; i < selected.length; i += batchSize) {
         setWorking(`Đang xuất ${i}/${selected.length} lô`);
@@ -61,7 +64,7 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
             }
             const safeName = result.ma.replace(/[\\/?*:[\]]/g, "-").slice(0, 31) || "Lợi nhuận";
             const sheetName = wb.getWorksheet(safeName) ? `${safeName.slice(0, 23)}-${wb.worksheets.length + 1}` : safeName;
-            themBangChiTietLoiNhuan(wb, result.bang, sheetName);
+            themBangChiTietLoiNhuan(wb, result.bang, sheetName, logo);
           }
         } catch (error) {
           errors.push(`${batch.join(", ")} · ${errorMessage(error)}`);
@@ -89,7 +92,7 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
             let ma = "";
             try {
               ma = docSoDonBangLoiNhuan(sheet.rows);
-              entries.push({ source, ma, rows: docBangLoiNhuan(sheet.rows, ma) });
+              entries.push({ source, ma, rows: docBangLoiNhuan(sheet.rows, ma), doiChieu: docDoiChieuBangLoiNhuan(sheet.rows) });
             } catch (error) {
               entries.push({ source, ma, rows: [], error: errorMessage(error) });
             }
@@ -110,7 +113,10 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
         setWorking(`Đang đối chiếu ${i}/${candidates.length} lô`);
         try {
           const results = await nhapLoiNhuanHangLoat(batch.map(({ ma, rows }) => ({ ma, rows })), false);
-          for (const [index, result] of results.entries()) batch[index].error = result.error;
+          for (const [index, result] of results.entries()) {
+            batch[index].error = result.error;
+            batch[index].doiTac = result.doiTac;
+          }
         } catch (error) {
           for (const item of batch) item.error = errorMessage(error);
         }
@@ -152,6 +158,9 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
           </label>
         )}
       </div>
+      {canImport && <p className="mt-2 text-xs text-slate-600">
+        Cột I chọn người trả. Cột J nhập mã số thuế hoặc mã NCC/đối tác thuê ngoài khi có. Với công ty trả, cột K để trống là trả đủ, nhập 0 nếu chưa trả.
+      </p>}
       {(working || thongBao) && <p className="mt-2" role="status">{working || thongBao}</p>}
       {loiXuat.length > 0 && <ul className="mt-2 list-disc pl-5 text-red-700">
         {loiXuat.map((error) => <li key={error}>{error}</li>)}
@@ -166,7 +175,16 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
             </tr></thead>
             <tbody>{loNhap.map((lo, index) => (
               <tr key={index} className="border-b border-slate-200">
-                <td className="p-2"><strong>{lo.ma}</strong><div className="text-xs text-slate-500">{lo.source}</div></td>
+                <td className="p-2">
+                  <strong>{lo.ma}</strong><div className="text-xs text-slate-500">{lo.source}</div>
+                  {lo.doiTac?.map(({ code, ten }) => <div key={code} className="text-xs">{code} · {ten}</div>)}
+                  {!!lo.doiChieu?.length && <details className="mt-1 text-xs text-slate-600">
+                    <summary>Đối chiếu (tham khảo)</summary>
+                    <dl>{lo.doiChieu.map(({ label, value }) => (
+                      <div key={label} className="flex justify-between gap-3"><dt>{label}</dt><dd>{format.format(value)}</dd></div>
+                    ))}</dl>
+                  </details>}
+                </td>
                 <td className="p-2 text-right">{lo.rows.length || "—"}</td>
                 <td className="p-2 text-right">{lo.rows.length ? format.format(lo.rows.reduce((sum, r) => sum + (r.buy ?? 0), 0)) : "—"}</td>
                 <td className="p-2 text-right">{lo.rows.length ? format.format(lo.rows.reduce((sum, r) => sum + (r.sell ?? 0), 0)) : "—"}</td>

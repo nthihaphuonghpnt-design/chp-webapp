@@ -14,7 +14,7 @@ import LineItemsSection from "@/components/don-hang/LineItemsSection";
 import DonHangTabsClient from "@/components/don-hang/DonHangTabsClient";
 import XuatBangChiTietLoiNhuan from "@/components/don-hang/XuatBangChiTietLoiNhuan";
 import ImportBangChiTietLoiNhuan from "@/components/don-hang/ImportBangChiTietLoiNhuan";
-import { lapDongBangLoiNhuan } from "@/lib/dongBangLoiNhuan";
+import { lapDongBangLoiNhuan, thongTinHangBangLoiNhuan, tongGiaoNhanBangLoiNhuan } from "@/lib/dongBangLoiNhuan";
 import CongViecHoanThanhSection, { type CongViecEntry } from "@/components/don-hang/CongViecHoanThanhSection";
 import { PHAT_SINH_CHI_PHI_SAFE_COLS, DON_THUE_NGOAI_SAFE_COLS, ghepGiaBanChiPhi, ghepGiaBanThueNgoai } from "@/lib/giaBan";
 import { tongPhanLoaiChiPhi, doanhThuVoiFallbackGiaDonHang, tinhCongNoTheoLo, type DongPhaiThuInput, type HoaDonChoPhaiThuInput } from "@/lib/baoCao";
@@ -282,7 +282,7 @@ export default async function DonHangDetailPage({ params }: { params: Promise<{ 
   const kh = Array.isArray(order.khach_hang) ? order.khach_hang[0] : order.khach_hang;
   const hangHoa = Array.isArray(order.hang_hoa) ? order.hang_hoa[0] : order.hang_hoa;
   const dongLoiNhuan = lapDongBangLoiNhuan(order.gia, loaiChiPhiList ?? [], chiPhiHopLe,
-    thueNgoaiHopLe, chiPhiGiaoNhanRows ?? [], phuThuRows ?? []);
+    thueNgoaiHopLe, phuThuRows ?? [], nhaCungCapList ?? [], doiTacList ?? []);
 
   const noiLay = Array.isArray(order.noi_lay) ? order.noi_lay[0] : order.noi_lay;
   const noiDong = Array.isArray(order.noi_dong) ? order.noi_dong[0] : order.noi_dong;
@@ -644,7 +644,10 @@ export default async function DonHangDetailPage({ params }: { params: Promise<{ 
                   cs={chungTuPhuTrach?.ho_ten}
                   giaoNhan={hienTruongPhuTrach?.ho_ten}
                   tamUng={order.hien_truong_phu_trach_id ? tamUngTheoNguoi.get(order.hien_truong_phu_trach_id) ?? 0 : 0}
-                  hoaHong={chiPhiSale}
+                  soBill={order.so_bl_bk ?? undefined}
+                  thongTinHang={thongTinHangBangLoiNhuan(order.loai_kich_co, order.so_kg, order.so_kien, containerRows ?? [])}
+                  {...tongGiaoNhanBangLoiNhuan(order.hien_truong_phu_trach_id, order.chung_tu_phu_trach_id,
+                    [...chiPhiHopLe, ...thueNgoaiHopLe], chiPhiGiaoNhanRows ?? [])}
                   rows={dongLoiNhuan}
                 />
                 {user?.phong_ban === "Kế toán" && (
@@ -654,6 +657,7 @@ export default async function DonHangDetailPage({ params }: { params: Promise<{ 
                       soDonHang={order.so_don_hang}
                       ngayLenDon={order.ngay_len_don}
                       nguoiNhapId={user.id}
+                      opsId={order.hien_truong_phu_trach_id}
                       loaiChiPhi={loaiChiPhiList ?? []}
                       dongHienCo={dongLoiNhuan}
                     />

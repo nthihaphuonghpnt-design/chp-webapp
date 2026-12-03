@@ -3,23 +3,25 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { docBangLoiNhuan, type DongLoiNhuan } from "@/lib/bangChiTietLoiNhuan";
-import { docCacSheetLoiNhuan, luuBangLoiNhuan } from "@/lib/nhapBangChiTietLoiNhuan";
+import { NGUOI_TRA_LOI_NHUAN, docBangLoiNhuan, docDoiChieuBangLoiNhuan, type DongLoiNhuan } from "@/lib/bangChiTietLoiNhuan";
+import { docCacSheetLoiNhuan, doiChieuNguoiTra, luuBangLoiNhuan } from "@/lib/nhapBangChiTietLoiNhuan";
 
 interface Props {
   donHangId: string;
   soDonHang: string;
   ngayLenDon: string;
   nguoiNhapId: string;
+  opsId?: string | null;
   loaiChiPhi: { id: string; ten: string; ma: string }[];
   dongHienCo: DongLoiNhuan[];
 }
 
-export default function ImportBangChiTietLoiNhuan({ donHangId, soDonHang, ngayLenDon, nguoiNhapId, loaiChiPhi, dongHienCo }: Props) {
+export default function ImportBangChiTietLoiNhuan({ donHangId, soDonHang, ngayLenDon, nguoiNhapId, opsId, loaiChiPhi, dongHienCo }: Props) {
   const router = useRouter();
   const busy = useRef(false);
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<DongLoiNhuan[] | null>(null);
+  const [doiChieu, setDoiChieu] = useState<ReturnType<typeof docDoiChieuBangLoiNhuan>>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -34,7 +36,10 @@ export default function ImportBangChiTietLoiNhuan({ donHangId, soDonHang, ngayLe
     try {
       const sheets = docCacSheetLoiNhuan(await file.arrayBuffer());
       if (sheets.length !== 1) throw new Error("File phải có đúng một sheet Bảng chi tiết lợi nhuận.");
-      setPreview(docBangLoiNhuan(sheets[0].rows, soDonHang));
+      setDoiChieu(docDoiChieuBangLoiNhuan(sheets[0].rows));
+      const rows = docBangLoiNhuan(sheets[0].rows, soDonHang);
+      const doiTac = await doiChieuNguoiTra(createClient(), rows, opsId);
+      setPreview(rows.map((row) => ({ ...row, tenBenThuBa: doiTac.get(row.maBenThuBa?.trim() ?? "")?.ten })));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không đọc được file Excel.");
     } finally {
@@ -50,7 +55,7 @@ export default function ImportBangChiTietLoiNhuan({ donHangId, soDonHang, ngayLe
     try {
       const supabase = createClient();
       const count = await luuBangLoiNhuan(supabase,
-        { donHangId, ngayLenDon, nguoiNhapId, loaiChiPhi, dongHienCo }, preview);
+        { donHangId, ngayLenDon, nguoiNhapId, opsId, loaiChiPhi, dongHienCo }, preview);
       setPreview(null);
       setMessage(`Đã nhập ${count} dòng chi phí ở trạng thái Nháp.`);
       router.refresh();
@@ -77,10 +82,14 @@ export default function ImportBangChiTietLoiNhuan({ donHangId, soDonHang, ngayLe
             {preview.map((row, index) => (
               <li key={index}>
                 {row.tenBuy || row.tenSell} · {row.chiHo ? "Chi hộ" : "Nội bộ"}
+                {row.nguoiTra && ` · ${NGUOI_TRA_LOI_NHUAN[row.nguoiTra]}`}{row.maBenThuBa && ` · ${row.maBenThuBa}${row.tenBenThuBa ? ` – ${row.tenBenThuBa}` : ""}`}
                 {row.soHoaDon && ` · HĐ ${row.soHoaDon}`} · Chi {row.buy?.toLocaleString("vi-VN") ?? "—"} · Thu {row.sell?.toLocaleString("vi-VN") ?? "—"}
               </li>
             ))}
           </ul>
+          {doiChieu.length > 0 && <p className="mt-2 text-xs text-slate-600">
+            Đối chiếu (tham khảo): {doiChieu.map(({ label, value }) => `${label} ${value.toLocaleString("vi-VN")}`).join(" · ")}
+          </p>}
           <button type="button" onClick={handleConfirm} disabled={loading} className="mt-3 rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60">
             {loading ? "Đang lưu..." : "Xác nhận nhập chi phí"}
           </button>

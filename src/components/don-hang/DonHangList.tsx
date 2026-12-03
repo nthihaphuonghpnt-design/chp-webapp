@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import StatusBadge from "./StatusBadge";
@@ -74,6 +74,7 @@ export default function DonHangList({
   canBulkAssign = false,
   canExportProfit = false,
   canImportProfit = false,
+  excelTools,
 }: {
   initialRows: Row[];
   khachHangList?: KhachHangOption[];
@@ -84,6 +85,7 @@ export default function DonHangList({
   canBulkAssign?: boolean;
   canExportProfit?: boolean;
   canImportProfit?: boolean;
+  excelTools?: ReactNode;
 }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -165,6 +167,15 @@ export default function DonHangList({
 
   return (
     <div>
+      <details className="mb-4 rounded-lg border border-slate-200 bg-white p-3">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-800">Nhập / xuất Excel{selectedProfit.length ? ` · ${selectedProfit.length} lô đã chọn` : ""}</summary>
+        <div className="mt-3">
+          {excelTools}
+          {canExportProfit && (
+            <BangLoiNhuanHangLoat selected={selectedProfit} canImport={canImportProfit} />
+          )}
+        </div>
+      </details>
       <div className="mb-4 flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
@@ -251,7 +262,6 @@ export default function DonHangList({
           </label>
           {selected.size > 0 && <button type="button" onClick={() => setSelected(new Set())}
             className="ml-3 text-sm text-blue-700">Bỏ chọn tất cả</button>}
-          <BangLoiNhuanHangLoat selected={selectedProfit} canImport={canImportProfit} />
         </div>
       )}
 
