@@ -1,7 +1,6 @@
 "use client";
 
 import ExcelJS from "exceljs";
-import { taiLogoCongTy, CONG_TY } from "@/lib/excel";
 
 interface Props {
   soDonHang: string;
@@ -25,13 +24,17 @@ interface Props {
   phiKhacSell?: number;
 }
 
-function setBorder(cell: ExcelJS.Cell) {
+function thinBorder(cell: ExcelJS.Cell) {
   cell.border = {
     top: { style: "thin" },
     left: { style: "thin" },
     bottom: { style: "thin" },
     right: { style: "thin" },
   };
+}
+
+function yellow(cell: ExcelJS.Cell) {
+  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
 }
 
 export default function XuatBangChiTietLoiNhuan({
@@ -60,102 +63,151 @@ export default function XuatBangChiTietLoiNhuan({
     const ws = wb.addWorksheet("Lợi nhuận");
 
     ws.columns = [
-      { width: 22 },
-      { width: 14 },
-      { width: 16 },
-      { width: 16 },
-      { width: 22 },
-      { width: 16 },
-      { width: 16 },
-      { width: 20 },
+      { width: 22 }, { width: 12 }, { width: 14 }, { width: 14 },
+      { width: 22 }, { width: 14 }, { width: 16 }, { width: 16 },
     ];
 
     const fmt = (n: number) => (n ? Math.round(n).toLocaleString("en-US") : "-");
 
-    // Title
-    ws.mergeCells("A1:F1");
+    // Row 1: Title
+    ws.mergeCells("A1:H1");
     const title = ws.getCell("A1");
     title.value = "BẢNG CHI TIẾT LỢI NHUẬN";
     title.font = { bold: true, size: 16 };
-    title.alignment = { horizontal: "center" };
+    title.alignment = { horizontal: "center", vertical: "middle" };
+    thinBorder(title);
 
-    // Company + STK
-    ws.mergeCells("A3:D3");
-    ws.getCell("A3").value = "CTY CHÂU HOÀNG PHÁT";
-    ws.getCell("A3").font = { bold: true, size: 12 };
-    ws.getCell("G3").value = "STK no. 108287683930";
-    ws.getCell("G3").fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
-    ws.getCell("G4").value = "file no. " + soDonHang;
+    // Row 2: Company + STK
+    ws.mergeCells("A2:F2");
+    const cty = ws.getCell("A2");
+    cty.value = "CTY CHÂU HOÀNG PHÁT";
+    cty.font = { bold: true, size: 14 };
+    cty.alignment = { horizontal: "center" };
+    thinBorder(cty);
+    const stk = ws.getCell("G2");
+    stk.value = "STK no. 108287683930";
+    yellow(stk);
+    thinBorder(stk);
+    ws.getCell("H2").value = "";
+    thinBorder(ws.getCell("H2"));
 
-    // Buy / Sell header
-    ws.getCell("A6").value = "buy :";
-    ws.getCell("B6").value = "PHÂN LOẠI";
-    ws.getCell("C6").value = "SỐ HĐ CHI HỘ";
-    ws.getCell("D6").value = "VNĐ";
-    ws.getCell("E6").value = "sell :";
-    ws.getCell("F6").value = "VNĐ";
-    ["A6", "B6", "C6", "D6", "E6", "F6"].forEach((c) => {
+    // Row 3: file no
+    ws.getCell("G3").value = "file no. " + soDonHang;
+    thinBorder(ws.getCell("G3"));
+
+    // Row 4: buy / sell headers
+    ws.getCell("A4").value = "buy :";
+    ws.getCell("B4").value = "PHÂN LOẠI";
+    ws.getCell("C4").value = "SỐ HĐ CHI HỘ";
+    ws.getCell("D4").value = "VNĐ";
+    ws.getCell("E4").value = "sell :";
+    ws.getCell("F4").value = "VNĐ";
+    ["A4","B4","C4","D4","E4","F4"].forEach(c => {
       const cell = ws.getCell(c);
       cell.font = { bold: true };
-      setBorder(cell);
+      thinBorder(cell);
     });
 
-    // Right side info
-    ws.getCell("G6").value = "OPS:";
-    ws.getCell("H6").value = ops || "";
-    ws.getCell("G7").value = "CS:";
-    ws.getCell("H7").value = cs || "";
-    ws.getCell("G8").value = "Số tờ khai:";
-    ws.getCell("H8").value = soToKhai || "";
-    ws.getCell("G9").value = "Số cont:";
-    ws.getCell("H9").value = soCont || "";
-    ws.getCell("G10").value = "Số bill:";
-    ws.getCell("H10").value = soBill || "";
+    // Row 5: OPS / CS
+    ws.getCell("E5").value = "OPS";
+    yellow(ws.getCell("E5"));
+    ws.getCell("F5").value = ops || "";
+    yellow(ws.getCell("F5"));
+    thinBorder(ws.getCell("E5"));
+    thinBorder(ws.getCell("F5"));
+    ws.getCell("E6").value = "CS";
+    ws.getCell("F6").value = cs || "";
+    thinBorder(ws.getCell("E6"));
+    thinBorder(ws.getCell("F6"));
 
-    // Data rows
-    const dataRows = [
+    // Row 7: section headers
+    ws.mergeCells("A7:D7");
+    ws.getCell("A7").value = "CHI PHÍ LÀM HÀNG";
+    ws.getCell("A7").font = { bold: true };
+    ws.getCell("A7").alignment = { horizontal: "center" };
+    thinBorder(ws.getCell("A7"));
+    ws.mergeCells("E7:F7");
+    ws.getCell("E7").value = "THU KHÁCH HÀNG";
+    ws.getCell("E7").font = { bold: true };
+    ws.getCell("E7").alignment = { horizontal: "center" };
+    thinBorder(ws.getCell("E7"));
+
+    // Data rows starting from row 8
+    const rowsData = [
       ["Cước Vận Chuyển", "Nội bộ", "", fmt(cuocBuy), "Cước Vận Chuyển", fmt(cuocSell)],
       ["Phí Nâng", "Chi hộ", "", fmt(phiNangBuy), "Phí Nâng", fmt(phiNangSell)],
       ["Phí Hạ", "Chi hộ", "", fmt(phiHaBuy), "Phí Hạ", fmt(phiHaSell)],
       ["Phí khác", "Nội bộ", "", fmt(phiKhacBuy), "Phí khác", fmt(phiKhacSell)],
     ];
 
-    dataRows.forEach((row, i) => {
-      const r = 8 + i;
-      row.forEach((val, col) => {
-        const cell = ws.getCell(r, col + 1);
+    rowsData.forEach((row, idx) => {
+      const r = 8 + idx;
+      row.forEach((val, c) => {
+        const cell = ws.getCell(r, c + 1);
         cell.value = val;
-        setBorder(cell);
+        thinBorder(cell);
+        if (c === 3 || c === 5) cell.alignment = { horizontal: "right" };
       });
     });
 
-    // Totals
-    const totalRow = 13;
-    ws.getCell(totalRow, 1).value = "TỔNG CỘNG";
-    ws.getCell(totalRow, 4).value = fmt(tongBuy);
-    ws.getCell(totalRow, 5).value = "TỔNG CỘNG";
-    ws.getCell(totalRow, 6).value = fmt(tongSell);
-    [1, 4, 5, 6].forEach((c) => {
-      const cell = ws.getCell(totalRow, c);
+    // Totals row 12
+    ws.getCell("A12").value = "TONG CONG";
+    ws.getCell("D12").value = fmt(tongBuy);
+    ws.getCell("E12").value = "TONG CONG";
+    ws.getCell("F12").value = fmt(tongSell);
+    ["A12","D12","E12","F12"].forEach(c => {
+      const cell = ws.getCell(c);
       cell.font = { bold: true };
-      setBorder(cell);
+      thinBorder(cell);
     });
+    ws.getCell("G12").value = "COMMS";
+    thinBorder(ws.getCell("G12"));
 
-    ws.getCell(14, 1).value = "GIAO NHẬN:";
-    ws.getCell(14, 4).value = fmt(tongBuy);
-    setBorder(ws.getCell(14, 1));
-    setBorder(ws.getCell(14, 4));
+    // GIAO NHAN
+    ws.getCell("A13").value = "GIAO NHẬN:";
+    ws.getCell("D13").value = fmt(tongBuy);
+    thinBorder(ws.getCell("A13"));
+    thinBorder(ws.getCell("D13"));
 
-    ws.getCell(15, 7).value = "profit (lợi nhuận):";
-    ws.getCell(15, 8).value = fmt(loiNhuan);
-    ws.getCell(15, 8).font = { bold: true, color: { argb: "FF0000FF" } };
+    // Profit
+    ws.mergeCells("G14:G15");
+    ws.getCell("G14").value = "profit (lợi nhuận):";
+    ws.getCell("G14").alignment = { vertical: "middle" };
+    ws.getCell("H14").value = fmt(loiNhuan);
+    ws.getCell("H14").font = { bold: true, color: { argb: "FF0000FF" } };
+    thinBorder(ws.getCell("G14"));
+    thinBorder(ws.getCell("H14"));
+
+    // Bottom sections
+    ws.mergeCells("A16:D17");
+    ws.getCell("A16").value = "SAO MÂY";
+    ws.getCell("A16").alignment = { horizontal: "center", vertical: "middle" };
+    thinBorder(ws.getCell("A16"));
+
+    ws.getCell("E16").value = "hang tau";
+    thinBorder(ws.getCell("E16"));
+
+    ws.getCell("G16").value = "GN UNG";
+    thinBorder(ws.getCell("G16"));
+    ws.getCell("H16").value = "-";
+    thinBorder(ws.getCell("H16"));
+
+    ws.getCell("G17").value = "CHI PHI GN";
+    thinBorder(ws.getCell("G17"));
+    ws.getCell("H17").value = fmt(tongBuy);
+    thinBorder(ws.getCell("H17"));
+
+    ws.getCell("G18").value = "GN NỢ";
+    thinBorder(ws.getCell("G18"));
+    ws.getCell("H18").value = `(${fmt(tongBuy)})`;
+    thinBorder(ws.getCell("H18"));
 
     // Description
-    ws.getCell(17, 1).value = "Description (tên hàng hóa) :";
-    ws.mergeCells("B17:D17");
-    ws.getCell("B17").value = hangHoa || "";
-
-    ws.getCell(19, 7).value = "Ký Tên Và Đóng Dấu";
+    ws.getCell("A20").value = "Description (tên hàng hóa) :";
+    ws.mergeCells("E20:F20");
+    ws.getCell("E20").value = hangHoa || "";
+    ws.getCell("E20").font = { bold: true };
+    ws.getCell("G20").value = "Ký Tên Và Đóng Dấu";
 
     // Download
     const buf = await wb.xlsx.writeBuffer();
