@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { xuatExcelKeO, type ExcelColumn } from "@/lib/excel";
 import { TK, tkTheoPhuongThuc, GHI_CHU_DINH_KHOAN_GOI_Y } from "@/lib/dinhKhoan";
 import { createClient } from "@/lib/supabase/client";
-import { khoangThangVietNam } from "@/lib/ngayVietNam";
+import { khoangThangVietNam, hienThiNgay } from "@/lib/ngayVietNam";
 import MoneyInput from "@/components/common/MoneyInput";
 import DoiChieuSaoKeView from "@/components/thu-chi/DoiChieuSaoKeView";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
@@ -219,7 +219,7 @@ export default function SoQuyView({
       { header: "Tồn", key: "ton", width: 14 },
     ];
     const rows = [
-      ["", "", `TỒN ĐẦU KỲ (${tuNgay})`, "", "", "", "", "", tonDauKy],
+      ["", "", `TỒN ĐẦU KỲ (${hienThiNgay(tuNgay)})`, "", "", "", "", "", tonDauKy],
       ...rowsWithRunning.map((r) => {
         const tkDoiUng = tkDoiUngGoiY(r.nguon_bang, loaiSo, tkNoMap[r.nguon_id]);
         const [tkNo, tkCo] = r.loai_giao_dich === "Thu" ? [tkTien, tkDoiUng] : [tkDoiUng, tkTien];
@@ -236,10 +236,10 @@ export default function SoQuyView({
         ];
       }),
     ];
-    const totalRow = ["", "", `TỒN CUỐI KỲ (${denNgay})`, "", tongThu, tongChi, "", "", tonCuoiKy];
+    const totalRow = ["", "", `TỒN CUỐI KỲ (${hienThiNgay(denNgay)})`, "", tongThu, tongChi, "", "", tonCuoiKy];
     await xuatExcelKeO(`so-quy-${loaiSo}-${tuNgay}_${denNgay}.xlsx`, {
       sheetName: "Sổ quỹ",
-      headerLines: [`SỔ QUỸ — ${loaiSo}`, `Từ ${tuNgay} đến ${denNgay}`, GHI_CHU_DINH_KHOAN_GOI_Y],
+      headerLines: [`SỔ QUỸ — ${loaiSo}`, `Từ ${hienThiNgay(tuNgay)} đến ${hienThiNgay(denNgay)}`, GHI_CHU_DINH_KHOAN_GOI_Y],
       columns,
       rows,
       totalRow,
@@ -359,7 +359,7 @@ export default function SoQuyView({
           <p className="text-xs text-slate-500">Tồn đầu kỳ</p>
           <p className="text-lg font-semibold text-slate-900">{fmt(tonDauKy)}</p>
           {chotApDung && (
-            <p className="mt-0.5 text-[11px] text-amber-600">Tính từ mốc chốt {chotApDung.ngay_ap_dung}: {fmt(chotApDung.so_du)}</p>
+            <p className="mt-0.5 text-[11px] text-amber-600">Tính từ mốc chốt {hienThiNgay(chotApDung.ngay_ap_dung)}: {fmt(chotApDung.so_du)}</p>
           )}
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-3">
@@ -398,7 +398,7 @@ export default function SoQuyView({
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
-          <thead className="bg-slate-50 text-left text-slate-500">
+          <thead className="bg-slate-50 text-left text-slate-500 sticky top-0">
             <tr>
               {[
                 ["Ngày", "8%"],
@@ -418,7 +418,7 @@ export default function SoQuyView({
           <tbody>
             {(chiXemAm ? rowsWithRunning.filter((r) => r.tonSauGiaoDich < 0) : rowsWithRunning).map((r) => (
               <tr key={r.id} className="border-t border-slate-100">
-                <td className="px-3 py-2">{r.ngay}</td>
+                <td className="px-3 py-2">{hienThiNgay(r.ngay)}</td>
                 <td className="px-3 py-2">
                   {NGUON_HREF[r.nguon_bang] ? (
                     <Link href={NGUON_HREF[r.nguon_bang]} className="text-blue-600 hover:underline">
@@ -427,83 +427,36 @@ export default function SoQuyView({
                   ) : (
                     NGUON_LABEL[r.nguon_bang] ?? r.nguon_bang
                   )}
-                  {r.nguon_bang === "tam_ung_giai_chi" && tamUngDetailMap[r.nguon_id] && (
-                    <p className="text-xs text-slate-400">{tamUngDetailMap[r.nguon_id]}</p>
-                  )}
                 </td>
-                <td className="px-3 py-2">
-                  {thuGopChiTietMap[r.id] ? (
-                    <>
-                      <p className="mb-1">{r.noi_dung ?? "—"}</p>
-                      <ul className="space-y-0.5 rounded-md bg-slate-50 p-1.5 text-xs text-slate-600">
-                        {thuGopChiTietMap[r.id].map((ct, i) => (
-                          <li key={i} className="flex items-center justify-between gap-2">
-                            <span>
-                              HĐ {ct.soHoaDon} · {ct.khach}
-                            </span>
-                            <span className="font-medium text-slate-800">{fmt(ct.soTien)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      {(() => {
-                        const tongPhanBo = thuGopChiTietMap[r.id].reduce((s, ct) => s + ct.soTien, 0);
-                        const chenh = r.so_tien - tongPhanBo;
-                        return Math.abs(chenh) >= 1 ? (
-                          <p className="mt-1 text-xs font-medium text-amber-700">
-                            ⚠ Tổng hóa đơn đã gắn ({fmt(tongPhanBo)}) chênh {fmt(Math.abs(chenh))} so với số tiền thực nhận ({fmt(r.so_tien)}) —
-                            có thể còn hóa đơn chưa nhập vào app.
-                          </p>
-                        ) : null;
-                      })()}
-                    </>
-                  ) : (
-                    <>
-                      {r.noi_dung ?? "—"}
-                      {r.nguon_bang === "hoa_don_xuat" && hoaDonDetailMap[r.nguon_id] && (
-                        <p className="text-xs text-slate-500">{hoaDonDetailMap[r.nguon_id]}</p>
-                      )}
-                    </>
-                  )}
+                <td className="px-3 py-2 break-words">
+                  {[r.noi_dung, r.nguon_bang === "hoa_don_xuat" ? hoaDonDetailMap[r.nguon_id] : null, r.nguon_bang === "thu_gop_thu_cong" ? thuGopChiTietMap[r.nguon_id]?.map(t => `${t.soHoaDon} (${fmt(t.soTien)})`).join(", ") : null].filter(Boolean).join(" — ") || "—"}
                 </td>
                 <td className="px-3 py-2">
                   {donHangMap[r.nguon_id] ? (
                     <Link href={`/don-hang/${donHangMap[r.nguon_id].id}`} className="text-blue-600 hover:underline">
                       {donHangMap[r.nguon_id].so_don_hang}
                     </Link>
-                  ) : (
-                    "—"
-                  )}
+                  ) : "—"}
                 </td>
-                <td className="px-3 py-2 text-green-600">{r.loai_giao_dich === "Thu" ? fmt(r.so_tien) : ""}</td>
-                <td className="px-3 py-2 text-red-600">{r.loai_giao_dich === "Chi" ? fmt(r.so_tien) : ""}</td>
-                <td className="px-3 py-2 font-medium">{fmt(r.tonSauGiaoDich)}</td>
+                <td className="px-3 py-2 text-right text-green-700">{r.loai_giao_dich === "Thu" ? fmt(r.so_tien) : ""}</td>
+                <td className="px-3 py-2 text-right text-red-700">{r.loai_giao_dich === "Chi" ? fmt(r.so_tien) : ""}</td>
+                <td className={`px-3 py-2 text-right font-medium ${r.tonSauGiaoDich < 0 ? "text-red-600" : ""}`}>
+                  {fmt(r.tonSauGiaoDich)}
+                </td>
               </tr>
             ))}
-            {(chiXemAm ? rowsWithRunning.filter((r) => r.tonSauGiaoDich < 0) : rowsWithRunning).length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-slate-400">
-                  {chiXemAm ? "Không có dòng nào gây âm quỹ trong khoảng thời gian này." : "Không có giao dịch trong khoảng thời gian này."}
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       </div>
 
-      <p className="mt-3 text-xs text-slate-400">
-        Sổ quỹ tự động cập nhật từ: Tạm ứng/Giải chi đã duyệt, thanh toán Chi phí phát sinh, thanh
-        toán Thuê dịch vụ ngoài, thu tiền Hóa đơn — chọn đúng &quot;Phương thức&quot; (Tiền mặt/Tài
-        khoản công ty) ở từng nơi để dòng tiền tự chạy vào đúng sổ.
-      </p>
-
       {showChotDauKy && (
         <ConfirmDialog
           title={`Chốt số dư đầu kỳ — ${loaiSo}`}
-          message="Nhập đúng số dư thực tế tại 1 ngày đã đối chiếu xong (vd đếm tiền mặt thực tế, hoặc khớp sổ phụ ngân hàng). Từ mốc này, Tồn đầu kỳ của các kỳ sau sẽ tính dựa trên số đã chốt thay vì cộng dồn từ đầu, không ảnh hưởng dữ liệu giao dịch cũ."
+          message="Nhập mốc chốt: đúng tại ngày X, số dư thực tế là bao nhiêu. Mọi tính toán sau sẽ dùng mốc này thay vì cộng dồn từ đầu."
           fields={[
             { key: "ngay_ap_dung", label: "Đúng tại ngày", type: "text", required: true, defaultValue: new Date().toISOString().slice(0, 10), placeholder: "yyyy-mm-dd" },
-            { key: "so_du", label: "Số dư thực tế", type: "text", required: true, placeholder: "VD: 5000000" },
-            { key: "ghi_chu", label: "Ghi chú", type: "textarea", placeholder: "VD: đếm tiền mặt thực tế ngày ..." },
+            { key: "so_du", label: "Số dư", type: "text", required: true, placeholder: "0" },
+            { key: "ghi_chu", label: "Ghi chú", type: "textarea", placeholder: "Ví dụ: Chốt theo sổ kế toán ngày ..." },
           ]}
           confirmLabel="Lưu mốc chốt"
           onCancel={() => setShowChotDauKy(false)}
