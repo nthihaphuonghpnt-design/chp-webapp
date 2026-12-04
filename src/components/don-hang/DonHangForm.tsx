@@ -82,6 +82,7 @@ export default function DonHangForm({
     so_kien: initial?.so_kien?.toString() ?? "",
     so_kg: initial?.so_kg?.toString() ?? "",
     so_bl_bk: initial?.so_bl_bk ?? "",
+    thong_tin_tau: initial?.thong_tin_tau ?? "",
     hang_hoa_id: initial?.hang_hoa_id ?? "",
     kich_thuoc: initial?.kich_thuoc ?? "",
     noi_lay_cont_hang_id: initial?.noi_lay_cont_hang_id ?? "",
@@ -352,7 +353,11 @@ export default function DonHangForm({
 
           {isHangLe ? (
             <>
-              <Field label="Số kiện" hint="Hàng lẻ (LCL) — số kiện hàng">
+              <Field label="Thông tin tàu">
+            <input value={values.thong_tin_tau} onChange={(e) => set("thong_tin_tau", e.target.value)} className={inputClass} />
+          </Field>
+
+          <Field label="Số kiện" hint="Hàng lẻ (LCL) — số kiện hàng">
                 <input
                   type="number"
                   step="1"

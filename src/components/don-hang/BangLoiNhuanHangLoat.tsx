@@ -1,14 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { docDonHangExcel, ketHopThongTinLoExcel, IMPORT_COLUMNS, type MasterData } from "@/lib/donHangExcel";
 import { useRouter } from "next/navigation";
 import { nhapLoiNhuanHangLoat, xuatLoiNhuanHangLoat } from "@/app/(app)/don-hang/bang-loi-nhuan-actions";
 import { docBangLoiNhuan, docDoiChieuBangLoiNhuan, docSoDonBangLoiNhuan, type DongLoiNhuan } from "@/lib/bangChiTietLoiNhuan";
-import { docCacSheetLoiNhuan } from "@/lib/nhapBangChiTietLoiNhuan";
+import { docCacSheetLoiNhuan, doiChieuNguoiTra } from "@/lib/nhapBangChiTietLoiNhuan";
 import { taiLogoCongTy, taiWorkbook, taoWorkbook } from "@/lib/excel";
 import { themBangChiTietLoiNhuan } from "@/lib/xuatBangChiTietLoiNhuan";
 
 interface LoNhap {
+  donMoi?: { record: Record<string, unknown>; containers: string[] };
   doiTac?: { code: string; ten: string }[];
   source: string;
   ma: string;
@@ -23,7 +26,16 @@ const format = new Intl.NumberFormat("vi-VN");
 const batchSize = 8;
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Vui lòng thử lại.";
 
-export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected: string[]; canImport: boolean }) {
+export default function BangLoiNhuanHangLoat({
+  selected, canImport, canExportProfit, canImportProfit, orderRows, masterData,
+}: {
+  selected: string[];
+  canImport: boolean;
+  canExportProfit: boolean;
+  canImportProfit: boolean;
+  orderRows: Record<string, unknown>[];
+  masterData: MasterData;
+}) {
   const router = useRouter();
   const busy = useRef(false);
   const [working, setWorking] = useState("");
@@ -47,15 +59,56 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
     }
   }
 
+  function themSheetDonHang(wb: ReturnType<typeof taoWorkbook>, orders: Record<string, unknown>[]) {
+    const sheet = wb.addWorksheet("Đơn hàng");
+    sheet.addRow(IMPORT_COLUMNS.map((col) => col.header)).font = { bold: true };
+    for (const order of orders) {
+      sheet.addRow(IMPORT_COLUMNS.map(({ key }) => {
+        const value = key === "so_cont_ban_dau" ? order.so_cont_label
+          : order[key.replace("_id", "_label")] ?? order[key];
+        return typeof value === "number" ? value : String(value ?? "");
+      }));
+    }
+    for (const column of sheet.columns) column.width = 22;
+    for (const [index, item] of IMPORT_COLUMNS.entries()) {
+      if (item.kind === "text" || item.kind === "containerList") sheet.getColumn(index + 1).numFmt = "@";
+    }
+  }
+
+  async function handleTemplate() {
+    await run("Đang tạo mẫu", async () => {
+      const wb = taoWorkbook();
+      if (canImportProfit) {
+        themBangChiTietLoiNhuan(wb, { soDonHang: "MA_LO", khachHang: "", rows: [],
+          tamUng: 0, thuongCs: 0, thuongOps: 0, giaoNhanDaTra: 0, opsDaTra: 0 }, "Mẫu lợi nhuận", await taiLogoCongTy());
+      }
+      themSheetDonHang(wb, []);
+      const guide = wb.addWorksheet("Hướng dẫn");
+      guide.getColumn(1).width = 115;
+      guide.addRows([
+        ["Trên sheet Đơn hàng, nhập khách hàng theo danh mục và ngày lên đơn (yyyy-mm-dd)."],
+        ["Nếu có sheet lợi nhuận, nhập cùng một mã ở Số đơn hàng và file no. của sheet đó."],
+        ["Có thể để trống số đơn hàng khi chỉ tạo đơn và không nhập chi phí kèm theo."],
+        ["Khách hàng: " + masterData.khachHang.map((k) => k.ten_viet_tat || k.ten_day_du).join(", ")],
+        ["Hàng hóa: " + masterData.hangHoa.map((h) => h.ten).join(", ")],
+        ["Số container: nhập các số container cách nhau bằng dấu phẩy."],
+        ["Lợi nhuận: cột I chọn người trả, cột J nhập mã đối tác, cột K ghi số đã trả."],
+      ]);
+      await taiWorkbook(wb, "mau-don-hang-va-loi-nhuan.xlsx");
+    });
+  }
+
   async function handleExport() {
     await run("Đang xuất", async () => {
       setLoiXuat([]);
       const wb = taoWorkbook();
       const logo = await taiLogoCongTy();
       const errors: string[] = [];
-      for (let i = 0; i < selected.length; i += batchSize) {
-        setWorking(`Đang xuất ${i}/${selected.length} lô`);
-        const batch = selected.slice(i, i + batchSize);
+      const orders = selected.length ? orderRows.filter((row) => selected.includes(String(row.so_don_hang))) : orderRows;
+      const codes = orders.map((row) => String(row.so_don_hang));
+      for (let i = 0; canExportProfit && i < codes.length; i += batchSize) {
+        setWorking(`Đang xuất ${i}/${codes.length} lô`);
+        const batch = codes.slice(i, i + batchSize);
         try {
           for (const result of await xuatLoiNhuanHangLoat(batch)) {
             if (!result.bang) {
@@ -63,16 +116,17 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
               continue;
             }
             const safeName = result.ma.replace(/[\\/?*:[\]]/g, "-").slice(0, 31) || "Lợi nhuận";
-            const sheetName = wb.getWorksheet(safeName) ? `${safeName.slice(0, 23)}-${wb.worksheets.length + 1}` : safeName;
+            const sheetName = safeName.toLowerCase() === "đơn hàng" || wb.getWorksheet(safeName) ? `${safeName.slice(0, 23)}-${wb.worksheets.length + 1}` : safeName;
             themBangChiTietLoiNhuan(wb, result.bang, sheetName, logo);
           }
         } catch (error) {
           errors.push(`${batch.join(", ")} · ${errorMessage(error)}`);
         }
       }
+      themSheetDonHang(wb, orders);
       setLoiXuat(errors);
-      if (wb.worksheets.length) await taiWorkbook(wb, "bang-chi-tiet-loi-nhuan-hang-loat.xlsx");
-      setThongBao(`Đã xuất ${wb.worksheets.length}/${selected.length} lô.`);
+      if (orders.length) await taiWorkbook(wb, "don-hang-va-loi-nhuan.xlsx");
+      setThongBao(`Đã xuất ${orders.length} đơn hàng${canExportProfit ? `, ${wb.worksheets.length - 1} bảng lợi nhuận` : ""}.`);
     });
   }
 
@@ -83,16 +137,35 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
     await run("Đang đọc Excel", async () => {
       setLoNhap([]);
       const entries: LoNhap[] = [];
+      const danhSachDon = new Map<string, NonNullable<LoNhap["donMoi"]>>();
+      const codesOnFile = new Set<string>();
+      const sheetTheoMa = new Map<string, unknown[][]>();
+      const existing = new Set(orderRows.map((row) => String(row.so_don_hang).toUpperCase()));
+      const supabase = createClient();
       for (const file of files) {
         try {
-          const sheets = docCacSheetLoiNhuan(await file.arrayBuffer());
-          if (!sheets.length) throw new Error("Không tìm thấy sheet Bảng chi tiết lợi nhuận.");
+          const buffer = await file.arrayBuffer();
+          const parsed = docDonHangExcel(buffer, masterData);
+          for (const error of parsed.errors) entries.push({ ma: "", source: file.name, rows: [], error });
+          for (const [index, record] of parsed.records.entries()) {
+            const ma = String(record.so_don_hang ?? "").trim().toUpperCase();
+            const donMoi = { record: { ...record, so_don_hang: ma || null }, containers: parsed.containerListsByRecord[index] };
+            if (!ma) entries.push({ ma: "", source: file.name, rows: [], donMoi });
+            else if (danhSachDon.has(ma)) codesOnFile.add(ma);
+            else danhSachDon.set(ma, donMoi);
+          }
+          const sheets = docCacSheetLoiNhuan(buffer);
+          if (!sheets.length && !parsed.records.length && !parsed.errors.length) throw new Error("Không tìm thấy dữ liệu đơn hàng hoặc bảng lợi nhuận.");
           for (const sheet of sheets) {
             const source = `${file.name} / ${sheet.name}`;
             let ma = "";
             try {
+              if (!canImportProfit) throw new Error("Chỉ Kế toán được nhập bảng lợi nhuận.");
               ma = docSoDonBangLoiNhuan(sheet.rows);
-              entries.push({ source, ma, rows: docBangLoiNhuan(sheet.rows, ma), doiChieu: docDoiChieuBangLoiNhuan(sheet.rows) });
+              const rows = docBangLoiNhuan(sheet.rows, ma, true);
+              if (sheetTheoMa.has(ma)) codesOnFile.add(ma);
+              else sheetTheoMa.set(ma, sheet.rows);
+              if (rows.length) entries.push({ source, ma, rows, doiChieu: docDoiChieuBangLoiNhuan(sheet.rows) });
             } catch (error) {
               entries.push({ source, ma, rows: [], error: errorMessage(error) });
             }
@@ -101,15 +174,39 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
           entries.push({ source: file.name, ma: "", rows: [], error: errorMessage(error) });
         }
       }
+      for (const [ma, donGoc] of danhSachDon) {
+        const sheet = sheetTheoMa.get(ma);
+        const donMoi = sheet ? ketHopThongTinLoExcel(donGoc, sheet) : donGoc;
+        const linked = entries.filter((entry) => entry.ma === ma);
+        const error = codesOnFile.has(ma) ? "Mã đơn bị trùng trong các sheet Excel." : undefined;
+        if (linked.length) {
+          for (const item of linked) {
+            item.error = item.error || error;
+            if (!existing.has(ma)) {
+              item.donMoi = donMoi;
+              item.rows = item.rows.filter((row) => row.tenSell !== "Giá bán đơn hàng" || row.buy != null || row.sell !== donMoi.record.gia);
+            }
+          }
+        } else if (error || !existing.has(ma)) entries.push({ ma, source: "Đơn hàng", rows: [], donMoi, error });
+      }
       const counts = new Map<string, number>();
       for (const lo of entries) if (lo.ma) counts.set(lo.ma, (counts.get(lo.ma) ?? 0) + 1);
       const candidates = entries.filter((lo) => {
-        if ((counts.get(lo.ma) ?? 0) > 1) lo.error = "Mã lô xuất hiện nhiều lần trong các bảng đã chọn.";
+        if (codesOnFile.has(lo.ma) || (counts.get(lo.ma) ?? 0) > 1) lo.error = "Mã lô xuất hiện nhiều lần trong các bảng đã chọn.";
         return !lo.error;
       });
 
-      for (let i = 0; i < candidates.length; i += batchSize) {
-        const batch = candidates.slice(i, i + batchSize);
+      for (const item of candidates.filter((entry) => entry.donMoi && entry.rows.length)) {
+        try {
+          const matches = await doiChieuNguoiTra(supabase, item.rows, item.donMoi?.record.hien_truong_phu_trach_id as string | undefined);
+          item.doiTac = [...matches].map(([code, match]) => ({ code, ten: match.ten }));
+        } catch (error) {
+          item.error = errorMessage(error);
+        }
+      }
+      const existingOrders = candidates.filter((item) => !item.donMoi);
+      for (let i = 0; i < existingOrders.length; i += batchSize) {
+        const batch = existingOrders.slice(i, i + batchSize);
         setWorking(`Đang đối chiếu ${i}/${candidates.length} lô`);
         try {
           const results = await nhapLoiNhuanHangLoat(batch.map(({ ma, rows }) => ({ ma, rows })), false);
@@ -128,33 +225,49 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
   async function handleConfirm() {
     await run("Đang nhập", async () => {
       let saved = 0;
-      for (let i = 0; i < sanSang.length; i += batchSize) {
-        const batch = sanSang.slice(i, i + batchSize);
-        setWorking(`Đang nhập ${i}/${sanSang.length} lô`);
-        const results = await nhapLoiNhuanHangLoat(batch.map(({ ma, rows }) => ({ ma, rows })), true)
-          .catch((error: unknown) => batch.map(({ ma }) => ({ ma, error: errorMessage(error) })));
-        const outcomes = new Map(results.map((r) => [r.ma, r.error]));
-        saved += results.filter((r) => !r.error).length;
-        setLoNhap((previous) => previous.map((lo) => {
-          const error = outcomes.get(lo.ma);
-          return error === undefined ? lo : { ...lo, error, saved: !error };
-        }));
+      let taoMoi = 0;
+      const supabase = createClient();
+      for (const [position, item] of sanSang.entries()) {
+        setWorking(`Đang nhập ${position + 1}/${sanSang.length} lô`);
+        let ma = item.ma;
+        let error = "";
+        let daTaoDon = false;
+        try {
+          if (item.donMoi) {
+            const { data, error } = await supabase.rpc("tao_don_hang_excel", {
+              p_record: item.donMoi.record, p_containers: item.donMoi.containers,
+            });
+            if (error) throw new Error(error.message);
+            ma = String(data);
+            daTaoDon = true;
+            taoMoi++;
+          }
+          if (item.rows.length) {
+            const [result] = await nhapLoiNhuanHangLoat([{ ma, rows: item.rows }], true);
+            if (result.error) throw new Error(result.error);
+          }
+          saved++;
+        } catch (err) {
+          error = (daTaoDon ? "Đã tạo đơn, chưa lưu chi phí. " : "") + errorMessage(err);
+        }
+        setLoNhap((previous) => previous.map((lo) => lo === item ? { ...lo, ma, error, saved: !error } : lo));
       }
-      setThongBao(`Đã lưu Nháp ${saved}/${sanSang.length} lô.`);
-      if (saved) router.refresh();
+      setThongBao(`Đã xử lý ${saved}/${sanSang.length} lô.`);
+      if (saved || taoMoi) router.refresh();
     });
   }
 
   return (
     <section className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={buttonClass} disabled={!selected.length || !!working} onClick={handleExport}>
-          Xuất bảng lợi nhuận ({selected.length} lô)
+        <button type="button" className={buttonClass} disabled={!orderRows.length || !!working} onClick={handleExport}>
+          Xuất Excel
         </button>
+        {canImport && <button type="button" className={buttonClass} disabled={!!working} onClick={handleTemplate}>Tải Excel mẫu</button>}
         {canImport && (
-          <label className="flex flex-wrap items-center gap-2">
-            Nhập bảng lợi nhuận hàng loạt
-            <input type="file" multiple accept=".xlsx,.xls" disabled={!!working} onChange={handleFiles} />
+          <label className={`${buttonClass} cursor-pointer focus-within:ring-2 focus-within:ring-blue-500`}>
+            Nhập Excel
+            <input className="sr-only" type="file" multiple accept=".xlsx,.xls" disabled={!!working} onChange={handleFiles} />
           </label>
         )}
       </div>
@@ -188,7 +301,7 @@ export default function BangLoiNhuanHangLoat({ selected, canImport }: { selected
                 <td className="p-2 text-right">{lo.rows.length || "—"}</td>
                 <td className="p-2 text-right">{lo.rows.length ? format.format(lo.rows.reduce((sum, r) => sum + (r.buy ?? 0), 0)) : "—"}</td>
                 <td className="p-2 text-right">{lo.rows.length ? format.format(lo.rows.reduce((sum, r) => sum + (r.sell ?? 0), 0)) : "—"}</td>
-                <td className={`p-2 ${lo.error ? "text-red-700" : "text-emerald-700"}`}>{lo.error || (lo.saved ? "Đã lưu Nháp" : "Có thể nhập")}</td>
+                <td className={`p-2 ${lo.error ? "text-red-700" : "text-emerald-700"}`}>{lo.error || (lo.saved ? (lo.rows.length ? "Đã lưu chi phí Nháp" : "Đã tạo đơn") : lo.donMoi ? "Tạo đơn mới" : "Có thể nhập chi phí")}</td>
               </tr>
             ))}</tbody>
           </table>

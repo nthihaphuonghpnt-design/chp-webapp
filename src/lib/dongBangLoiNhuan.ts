@@ -110,9 +110,11 @@ export function tongGiaoNhanBangLoiNhuan(
 }
 
 export function thongTinHangBangLoiNhuan(
-  kichCo: string | null, soKg: number | null, soKien: number | null, containers: { so_cont: string | null }[],
+  kichCo: string | null, soKg: number | null, soKien: number | null, soLuong: number | null,
+  containers: { so_cont: string | null }[],
 ) {
+  const soCont = containers.map((row) => row.so_cont).filter(Boolean);
   return kichCo === "Hàng lẻ"
-    ? [soKg == null ? "" : `${soKg} kg`, soKien == null ? "" : `${soKien} kiện`].filter(Boolean).join(" · ")
-    : containers.map((row) => row.so_cont).filter(Boolean).join(", ");
+    ? { soLuongHang: soKien, chiTietHang: soKg }
+    : { soLuongHang: soLuong ?? (soCont.length || null), chiTietHang: soCont.join(", ") };
 }
