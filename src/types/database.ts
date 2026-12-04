@@ -158,6 +158,7 @@ export interface DonHang {
   so_kien: number | null;
   so_kg: number | null;
   so_bl_bk: string | null;
+  thong_tin_tau?: string | null;
   so_lo: string | null;
   hang_hoa_id: string | null;
   kich_thuoc: string | null;
