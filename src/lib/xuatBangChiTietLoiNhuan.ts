@@ -7,7 +7,9 @@ export interface BangLoiNhuan {
   khachHang: string;
   hangHoa?: string;
   soBill?: string;
-  thongTinHang?: string;
+  thongTinTau?: string | null;
+  soLuongHang?: number | null;
+  chiTietHang?: string | number | null;
   ops?: string;
   cs?: string;
   giaoNhan?: string;
@@ -138,15 +140,17 @@ export function themBangChiTietLoiNhuan(wb: ExcelJS.Workbook, data: BangLoiNhuan
   money(`D${totalRow + 1}`, data.giaoNhanDaTra, true);
   ws.mergeCells(`A${totalRow + 2}:D${totalRow + 2}`);
   put(`A${totalRow + 2}`, "Công ty giao dịch");
-  ws.mergeCells(`E${totalRow + 2}:F${totalRow + 2}`);
-  put(`E${totalRow + 2}`, "Thông tin tàu", { center: true });
+
+  put(`E${totalRow + 2}`, "Thông tin tàu");
+  put(`F${totalRow + 2}`, data.thongTinTau ?? "");
   ws.mergeCells(`A${totalRow + 3}:D${totalRow + 4}`);
-  ws.mergeCells(`E${totalRow + 3}:F${totalRow + 4}`);
+
   put(`A${totalRow + 3}`, data.khachHang, { bold: true, center: true });
 
   ws.getRow(totalRow + 3).height = 28;
   ws.getRow(totalRow + 4).height = 24;
-  put(`E${totalRow + 3}`, data.soBill ? `Số Bill: ${data.soBill}` : "Số Bill của lô");
+  put(`E${totalRow + 3}`, "Số Bill của lô");
+  put(`F${totalRow + 3}`, data.soBill ?? "");
   put(`G${totalRow}`, "COMMS CS", { bold: true, red: true });
   money(`H${totalRow}`, data.thuongCs);
   put(`G${totalRow + 1}`, "COMMS OPS", { bold: true, red: true });
@@ -162,9 +166,10 @@ export function themBangChiTietLoiNhuan(wb: ExcelJS.Workbook, data: BangLoiNhuan
   });
 
   ws.mergeCells(`A${footer}:D${footer}`);
-  ws.mergeCells(`E${footer}:F${footer}`);
+
   ws.mergeCells(`G${footer}:H${footer}`);
   put(`A${footer}`, data.hangHoa ? `Description (tên hàng hóa): ${data.hangHoa}` : "Description (tên hàng hóa):", { center: true });
-  put(`E${footer}`, data.thongTinHang || "", { bold: true, center: true });
+  put(`E${footer}`, data.soLuongHang ?? null, { bold: true, center: true });
+  put(`F${footer}`, data.chiTietHang ?? null, { bold: true, center: true });
   put(`G${footer}`, "Ký Tên Và Đóng Dấu", { bold: true, center: true });
 }

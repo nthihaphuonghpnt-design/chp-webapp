@@ -46,7 +46,7 @@ export function docSoDonBangLoiNhuan(data: unknown[][]) {
   return fileNo.toUpperCase();
 }
 
-export function docBangLoiNhuan(data: unknown[][], soDonHang: string): DongLoiNhuan[] {
+export function docBangLoiNhuan(data: unknown[][], soDonHang: string, choPhepRong = false): DongLoiNhuan[] {
   const text = (r: unknown[], c: number) => String(r[c] ?? "").trim();
   const fileNo = docSoDonBangLoiNhuan(data);
   if (fileNo !== soDonHang.trim().toUpperCase()) {
@@ -84,7 +84,7 @@ export function docBangLoiNhuan(data: unknown[][], soDonHang: string): DongLoiNh
       ...(nguoiTra && { nguoiTra }), ...(maBenThuBa && { maBenThuBa }), ...(daTra != null && { daTra }),
     });
   }
-  if (!rows.length) throw new Error("File không có dòng chi phí hoặc khoản thu để nhập.");
+  if (!rows.length && !choPhepRong) throw new Error("File không có dòng chi phí hoặc khoản thu để nhập.");
   return rows;
 }
 
