@@ -497,6 +497,7 @@ export default async function DonHangDetailPage({ params }: { params: Promise<{ 
                 <Info label="Số kg" value={order.so_kg} />
               </>
             )}
+            <Info label="Thông tin tàu" value={order.thong_tin_tau} />
             <Info label="Số vận đơn / booking" value={order.so_bl_bk} />
             <ContainerSection
               donHangId={order.id}
@@ -645,7 +646,8 @@ export default async function DonHangDetailPage({ params }: { params: Promise<{ 
                   giaoNhan={hienTruongPhuTrach?.ho_ten}
                   tamUng={order.hien_truong_phu_trach_id ? tamUngTheoNguoi.get(order.hien_truong_phu_trach_id) ?? 0 : 0}
                   soBill={order.so_bl_bk ?? undefined}
-                  thongTinHang={thongTinHangBangLoiNhuan(order.loai_kich_co, order.so_kg, order.so_kien, containerRows ?? [])}
+                  thongTinTau={order.thong_tin_tau}
+                  {...thongTinHangBangLoiNhuan(order.loai_kich_co, order.so_kg, order.so_kien, order.so_luong, containerRows ?? [])}
                   {...tongGiaoNhanBangLoiNhuan(order.hien_truong_phu_trach_id, order.chung_tu_phu_trach_id,
                     [...chiPhiHopLe, ...thueNgoaiHopLe], chiPhiGiaoNhanRows ?? [])}
                   rows={dongLoiNhuan}
