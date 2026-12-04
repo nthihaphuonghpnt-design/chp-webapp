@@ -116,5 +116,5 @@ export function thongTinHangBangLoiNhuan(
   const soCont = containers.map((row) => row.so_cont).filter(Boolean);
   return kichCo === "Hàng lẻ"
     ? { soLuongHang: soKien, chiTietHang: soKg }
-    : { soLuongHang: soLuong ?? (soCont.length || null), chiTietHang: soCont.join(", ") };
+    : { soLuongHang: soCont.length || soLuong, chiTietHang: soCont.join(", ") };
 }
