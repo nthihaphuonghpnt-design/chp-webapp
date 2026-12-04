@@ -21,7 +21,7 @@ async function layLo(
   nhaCungCap?: { id: string; ten: string }[], doiTac?: { id: string; ten: string }[],
 ) {
   const { data: order, error } = await supabase.from("don_hang").select(
-    "id, so_don_hang, ngay_len_don, gia, hien_truong_phu_trach_id, chung_tu_phu_trach_id, so_bl_bk, so_kg, so_kien, loai_kich_co, don_hang_container(so_cont), khach_hang:khach_hang_id(ten_day_du, ten_viet_tat), hang_hoa:hang_hoa_id(ten), ops:hien_truong_phu_trach_id(ho_ten), cs:chung_tu_phu_trach_id(ho_ten)",
+    "id, so_don_hang, ngay_len_don, gia, hien_truong_phu_trach_id, chung_tu_phu_trach_id, so_bl_bk, thong_tin_tau, so_luong, so_kg, so_kien, loai_kich_co, don_hang_container(so_cont), khach_hang:khach_hang_id(ten_day_du, ten_viet_tat), hang_hoa:hang_hoa_id(ten), ops:hien_truong_phu_trach_id(ho_ten), cs:chung_tu_phu_trach_id(ho_ten)",
   ).eq("so_don_hang", soDonHang).maybeSingle();
   if (error) throw new Error(error.message);
   if (!order) throw new Error("Không tìm thấy đơn hàng.");
@@ -73,7 +73,8 @@ export async function xuatLoiNhuanHangLoat(soDonHang: string[]) {
       const bang: BangLoiNhuan = { soDonHang: order.so_don_hang, khachHang: khachHang?.ten_viet_tat || khachHang?.ten_day_du || "",
         hangHoa: one(order.hang_hoa)?.ten, ops, cs: one(order.cs)?.ho_ten, giaoNhan: ops, tamUng, rows,
         soBill: order.so_bl_bk ?? undefined,
-        thongTinHang: thongTinHangBangLoiNhuan(order.loai_kich_co, order.so_kg, order.so_kien, order.don_hang_container ?? []),
+        thongTinTau: order.thong_tin_tau,
+        ...thongTinHangBangLoiNhuan(order.loai_kich_co, order.so_kg, order.so_kien, order.so_luong, order.don_hang_container ?? []),
         ...tongGiaoNhanBangLoiNhuan(order.hien_truong_phu_trach_id, order.chung_tu_phu_trach_id, [...chiPhi, ...thueNgoai], giaoNhan) };
       return { ma, bang };
     } catch (error) {
