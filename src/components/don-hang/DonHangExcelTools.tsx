@@ -3,63 +3,8 @@
 import { useState } from "react";
 import * as XLSX from "xlsx";
 import { xuatExcelKeO, CONG_TY_HEADER_LINES, taiLogoCongTy, type ExcelColumn } from "@/lib/excel";
+import { IMPORT_COLUMNS, docDonHangExcel, type MasterData } from "@/lib/donHangExcel";
 import { createClient } from "@/lib/supabase/client";
-
-interface Option {
-  id: string;
-  ten: string;
-}
-
-interface MasterData {
-  khachHang: { id: string; ten_day_du: string; ten_viet_tat: string | null }[];
-  loaiContainer: Option[];
-  hangHoa: Option[];
-  diaDiem: Option[];
-  saleList: Option[];
-  hienTruongList: Option[];
-  chungTuList: Option[];
-}
-
-const LOAI_DON_HANG = ["Xuất", "Nhập", "Khác"];
-const LOAI_KICH_CO = ["20'", "40'", "45'", "Hàng lẻ"];
-const DVT = ["Cont", "Chuyến", "Kiện", "Khối", "Tấn", "Kg", "2x20"];
-
-// Cac cot co the nhap/xuat, theo dung thu tu B1
-const IMPORT_COLUMNS = [
-  { header: "Số đơn hàng (để trống sẽ tự đặt số)", key: "so_don_hang", kind: "text" },
-  { header: "Khách hàng *", key: "khach_hang_id", kind: "khachHang", required: true },
-  { header: "Sale phụ trách", key: "sale_phu_trach_id", kind: "nhanVien", listKey: "saleList" },
-  { header: "Hiện trường phụ trách", key: "hien_truong_phu_trach_id", kind: "nhanVien", listKey: "hienTruongList" },
-  { header: "Chứng từ phụ trách", key: "chung_tu_phu_trach_id", kind: "nhanVien", listKey: "chungTuList" },
-  { header: "Loại đơn hàng", key: "loai_don_hang", kind: "fixed", options: LOAI_DON_HANG },
-  { header: "Loại kích cỡ", key: "loai_kich_co", kind: "fixed", options: LOAI_KICH_CO },
-  { header: "Đơn vị tính", key: "dvt", kind: "fixed", options: DVT },
-  { header: "Số lượng", key: "so_luong", kind: "number" },
-  { header: "Số kiện (hàng lẻ)", key: "so_kien", kind: "number" },
-  { header: "Số kg (hàng lẻ)", key: "so_kg", kind: "number" },
-  { header: "Số vận đơn/booking", key: "so_bl_bk", kind: "text" },
-  { header: "Số container", key: "so_cont_ban_dau", kind: "containerList" },
-  { header: "Hàng hóa", key: "hang_hoa_id", kind: "hangHoa" },
-  { header: "Kích thước", key: "kich_thuoc", kind: "text" },
-  { header: "Nơi lấy cont/hàng", key: "noi_lay_cont_hang_id", kind: "diaDiem" },
-  { header: "Nơi đóng/giao", key: "noi_dong_giao_id", kind: "diaDiem" },
-  { header: "Nơi hạ/trả rỗng", key: "noi_ha_tra_rong_id", kind: "diaDiem" },
-  { header: "Ngày lên đơn * (yyyy-mm-dd)", key: "ngay_len_don", kind: "date", required: true },
-  { header: "Ngày vận chuyển (yyyy-mm-dd)", key: "ngay_van_chuyen", kind: "date" },
-  { header: "Hạn lệnh ngày (yyyy-mm-dd)", key: "han_lenh_ngay", kind: "date" },
-  { header: "Hạn lệnh giờ (hh:mm)", key: "han_lenh_gio", kind: "text" },
-  { header: "Ghi chú vận chuyển", key: "ghi_chu_van_chuyen", kind: "text" },
-  { header: "Giá bán", key: "gia", kind: "number" },
-] as const;
-
-function excelDateToIso(value: unknown): string {
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  return String(value ?? "").trim();
-}
-
-function findByName(list: { id: string; ten: string }[], name: string) {
-  return list.find((o) => o.ten.trim().toLowerCase() === name.trim().toLowerCase());
-}
 
 export default function DonHangExcelTools({
   rows,
@@ -85,9 +30,9 @@ export default function DonHangExcelTools({
     guideRows.push(["Sale phụ trách", masterData.saleList.map((s) => s.ten).join(", ")]);
     guideRows.push(["Hiện trường phụ trách", masterData.hienTruongList.map((s) => s.ten).join(", ")]);
     guideRows.push(["Chứng từ phụ trách", masterData.chungTuList.map((s) => s.ten).join(", ")]);
-    guideRows.push(["Loại đơn hàng", LOAI_DON_HANG.join(", ")]);
-    guideRows.push(["Loại kích cỡ", LOAI_KICH_CO.join(", ")]);
-    guideRows.push(["Đơn vị tính", DVT.join(", ")]);
+    guideRows.push(["Loại đơn hàng", "Xuất, Nhập, Khác"]);
+    guideRows.push(["Loại kích cỡ", "20', 40', 45', Hàng lẻ"]);
+    guideRows.push(["Đơn vị tính", "Cont, Chuyến, Kiện, Khối, Tấn, Kg, 2x20"]);
     guideRows.push(["Hàng hóa", masterData.hangHoa.map((o) => o.ten).join(", ")]);
     guideRows.push(["Nơi lấy/đóng/hạ", masterData.diaDiem.map((o) => o.ten).join(", ")]);
     guideRows.push(["Ngày tháng", "Gõ theo định dạng yyyy-mm-dd, ví dụ 2026-08-25"]);
@@ -136,88 +81,14 @@ export default function DonHangExcelTools({
     setSummary(null);
 
     const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: "array", cellDates: true });
-    const sheet = wb.Sheets[wb.SheetNames[0]];
-    const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
 
     const {
       data: { user },
     } = await supabase.auth.getUser();
     const { data: nv } = await supabase.from("nhan_vien").select("id").eq("auth_user_id", user?.id).single();
 
-    const records: Record<string, unknown>[] = [];
-    const containerListsByRecord: string[][] = [];
-    const errors: string[] = [];
-
-    raw.forEach((rawRow, idx) => {
-      const rowNum = idx + 2;
-      const normalized: Record<string, unknown> = {};
-      for (const key of Object.keys(rawRow)) {
-        normalized[key.trim().toLowerCase()] = rawRow[key];
-      }
-
-      const record: Record<string, unknown> = { nguoi_tao_id: nv?.id };
-      let containerList: string[] = [];
-      let hasError = false;
-
-      for (const col of IMPORT_COLUMNS) {
-        const normHeader = col.header.trim().toLowerCase();
-        const rawValue = normalized[normHeader];
-        const value = typeof rawValue === "string" ? rawValue.trim() : rawValue;
-
-        if (col.kind === "containerList") {
-          if (!value) continue;
-          containerList = String(value)
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-        } else if (col.kind === "khachHang") {
-          if (!value) {
-            if (col.required) { errors.push(`Dòng ${rowNum}: thiếu Khách hàng.`); hasError = true; }
-            continue;
-          }
-          const match = masterData.khachHang.find(
-            (k) => (k.ten_viet_tat || k.ten_day_du).trim().toLowerCase() === String(value).trim().toLowerCase()
-              || k.ten_day_du.trim().toLowerCase() === String(value).trim().toLowerCase()
-          );
-          if (!match) { errors.push(`Dòng ${rowNum}: không tìm thấy khách hàng "${value}".`); hasError = true; continue; }
-          record[col.key] = match.id;
-        } else if (col.kind === "hangHoa" || col.kind === "diaDiem") {
-          if (!value) continue;
-          const list = col.kind === "hangHoa" ? masterData.hangHoa : masterData.diaDiem;
-          const match = findByName(list, String(value));
-          if (!match) { errors.push(`Dòng ${rowNum}: không tìm thấy "${value}" ở cột "${col.header}".`); hasError = true; continue; }
-          record[col.key] = match.id;
-        } else if (col.kind === "nhanVien") {
-          if (!value) continue;
-          const list = masterData[col.listKey as "saleList" | "hienTruongList" | "chungTuList"];
-          const match = findByName(list, String(value));
-          if (!match) { errors.push(`Dòng ${rowNum}: không tìm thấy "${value}" ở cột "${col.header}".`); hasError = true; continue; }
-          record[col.key] = match.id;
-        } else if (col.kind === "fixed") {
-          if (!value) continue;
-          const opt = col.options?.find((o) => o.toLowerCase() === String(value).toLowerCase());
-          if (!opt) { errors.push(`Dòng ${rowNum}: giá trị "${value}" không hợp lệ ở cột "${col.header}".`); hasError = true; continue; }
-          record[col.key] = opt;
-        } else if (col.kind === "date") {
-          const iso = value ? excelDateToIso(value) : "";
-          if (!iso) {
-            if ("required" in col && col.required) { errors.push(`Dòng ${rowNum}: thiếu "${col.header}".`); hasError = true; }
-            continue;
-          }
-          record[col.key] = iso;
-        } else if (col.kind === "number") {
-          record[col.key] = value === "" || value === undefined ? null : Number(value);
-        } else {
-          record[col.key] = value === "" ? null : value;
-        }
-      }
-
-      if (!hasError) {
-        records.push(record);
-        containerListsByRecord.push(containerList);
-      }
-    });
+    const { records, containerListsByRecord, errors } = docDonHangExcel(buf, masterData);
+    for (const record of records) record.nguoi_tao_id = nv?.id;
 
     if (records.length === 0) {
       setSummary({ success: 0, errors: errors.length ? errors : ["File không có dòng dữ liệu hợp lệ."] });
